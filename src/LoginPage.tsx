@@ -245,19 +245,37 @@ export default function LoginPage({ onLogin }: Props) {
   const [pendingRole, setPendingRole] = useState<"admin" | "viewer">("admin");
   const [pendingName, setPendingName] = useState(PERSONAL_CREDENTIALS.name);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const emailMatch = username.trim().toLowerCase() === PERSONAL_CREDENTIALS.email.toLowerCase();
-    const altMatch = username.trim().toLowerCase() === "akshat";
-    // Check admin credentials first
-    if ((emailMatch || altMatch) && password === PERSONAL_CREDENTIALS.password) {
-      const name = PERSONAL_CREDENTIALS.name;
-      setOperatorName(name.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "OPERATOR");
-      setPendingRole("admin");
-      setPendingName(name);
-      setBooting(true);
-      return;
-    }
+  // 1. First, paste this helper function inside your LoginPage.tsx (outside the component or at the top)
+const hashPassword = async (plainText: string): Promise<string> => {
+  const msgUint8 = new TextEncoder().encode(plainText);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+};
+
+// 2. Replace your existing handleSubmit function with this updated asynchronous version
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  
+  const emailMatch = username.trim().toLowerCase() === PERSONAL_CREDENTIALS.email.toLowerCase();
+  const altMatch = username.trim().toLowerCase() === "akshat";
+  
+  // Convert the user's typed password
+  const inputHash = await hashPassword(password);
+  
+  // Check admin credentials
+  if ((emailMatch || altMatch) && inputHash === PERSONAL_CREDENTIALS.passwordHash) {
+    const name = PERSONAL_CREDENTIALS.name;
+    setOperatorName(name.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "OPERATOR");
+    setPendingRole("admin");
+    setPendingName(name);
+    setBooting(true);
+    return;
+  }
+  
+   
+};
+
     // Then check viewer accounts
     const viewer = findUser(username.trim(), password);
     if (viewer) {
