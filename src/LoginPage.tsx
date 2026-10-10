@@ -383,7 +383,7 @@ export default function LoginPage({ onLogin }: Props) {
               fontFamily: "'Courier New',monospace",
               textShadow: "0 0 6px rgba(255,255,255,.25)",
             }}>
-              HACKERS NETWORK
+              ADMIN NETWORK
             </div>
 
             {/* Form */}
