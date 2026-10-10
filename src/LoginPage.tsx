@@ -241,14 +241,18 @@ export default function LoginPage({ onLogin }: Props) {
   const [pendingRole, setPendingRole] = useState<"admin" | "viewer">("admin");
   const [pendingName, setPendingName] = useState(PERSONAL_CREDENTIALS.name);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emailMatch = username.trim().toLowerCase() === PERSONAL_CREDENTIALS.email.toLowerCase();
-    const altMatch = username.trim().toLowerCase() === "akshat";
     
+    const inputUsername = username.trim().toLowerCase();
+    const adminEmail = PERSONAL_CREDENTIALS.email.toLowerCase();
+    const adminAlt = "akshat";
+    
+    // 1. सबसे पहले
     const inputHash = await hashPassword(password);
     
-    if ((emailMatch || altMatch) && inputHash === PERSONAL_CREDENTIALS.passwordHash) {
+    // 2.
+    if ((inputUsername === adminEmail || inputUsername === adminAlt) && inputHash === PERSONAL_CREDENTIALS.passwordHash) {
       const name = PERSONAL_CREDENTIALS.name;
       setOperatorName(name.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "OPERATOR");
       setPendingRole("admin");
@@ -257,6 +261,7 @@ export default function LoginPage({ onLogin }: Props) {
       return;
     }
 
+    // 3.
     const viewer = findUser(username.trim(), password);
     if (viewer) {
       setOperatorName(viewer.name.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "OPERATOR");
@@ -266,9 +271,11 @@ export default function LoginPage({ onLogin }: Props) {
       return;
     }
 
+    // 4. (Error) दिखाएँ
     setDenied(true);
     setShowDenied(true);
   };
+
 
   const handleRetry = () => {
     setDenied(false);
