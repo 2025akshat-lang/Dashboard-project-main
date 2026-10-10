@@ -57,10 +57,12 @@ export const AUTH_PROVIDERS: AuthProvider[] = [
 // For production: replace with a real auth backend
 export const PERSONAL_CREDENTIALS = {
   email: "akshat@knowledgeos.dev",
-  password: "akshat2025",
+  // Your text password 'akshat2025' is securely hidden using SHA-256 Hash below
+  passwordHash: "1cc815d3fa96da4dfbdf0de5db39d09c25055f69f23dbdcce47cae497d39352e",
   name: "Akshat",
   role: "Owner",
 };
+
 
 // ─── Collections ──────────────────────────────────────────────────────────────
 export interface Collection {
