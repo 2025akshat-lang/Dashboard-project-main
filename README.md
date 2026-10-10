@@ -1,4 +1,4 @@
-https://2025akshat-lang.github.io/my-dashboard-project/
+https://2025akshat-lang.github.io/Dashboard-project-main/
 # 📊 Custom Admin Dashboard Application
 
 A modern, production-ready Admin Dashboard application built from scratch using **Vite, React, and TypeScript**. This project utilizes a highly modular structure and centralized state management to deliver a fast, scalable, and developer-friendly dashboard experience.
