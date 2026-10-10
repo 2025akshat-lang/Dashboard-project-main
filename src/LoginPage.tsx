@@ -245,7 +245,7 @@ export default function LoginPage({ onLogin }: Props) {
   const [pendingRole, setPendingRole] = useState<"admin" | "viewer">("admin");
   const [pendingName, setPendingName] = useState(PERSONAL_CREDENTIALS.name);
 
-  // 1. First, paste this helper function inside your LoginPage.tsx (outside the component or at the top)
+  // 1. Helper function 
 const hashPassword = async (plainText: string): Promise<string> => {
   const msgUint8 = new TextEncoder().encode(plainText);
   const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
@@ -253,7 +253,7 @@ const hashPassword = async (plainText: string): Promise<string> => {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 };
 
-// 2. Replace your existing handleSubmit function with this updated asynchronous version
+// 2. Exact fixed handleSubmit block
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
   
@@ -263,7 +263,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   // Convert the user's typed password
   const inputHash = await hashPassword(password);
   
-  // Check admin credentials
+  // Check admin credentials using secure hash comparison
   if ((emailMatch || altMatch) && inputHash === PERSONAL_CREDENTIALS.passwordHash) {
     const name = PERSONAL_CREDENTIALS.name;
     setOperatorName(name.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "OPERATOR");
@@ -272,10 +272,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     setBooting(true);
     return;
   }
-  
-   
-};
-
+}; 
     // Then check viewer accounts
     const viewer = findUser(username.trim(), password);
     if (viewer) {
