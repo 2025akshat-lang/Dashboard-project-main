@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { PERSONAL_CREDENTIALS } from "./config";
 import { findUser } from "./config/users";
+async function hashPassword(password: string): Promise<string> {
+  const msgUint8 = new TextEncoder().encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 interface Props {
   onLogin: (name: string, role?: "admin" | "viewer") => void;
