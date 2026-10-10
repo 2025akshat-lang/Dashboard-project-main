@@ -60,4 +60,4 @@ Follow these steps to seamlessly maintain the codebase and add features:
 | :--- | :--- | :--- | :--- |
 | 10-Oct-2026 | **Architecture Setup** | Documented custom clean code structure and initialized global data architecture mapping. | `README.md` |
 | *YYYY-MM-DD* | *Update Tag* | *e.g., Added 5 new simulation parameters to chemistry datasets.* | *e.g., `src/config/chemStore.ts`* |
-
+.
