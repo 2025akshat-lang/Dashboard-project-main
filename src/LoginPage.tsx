@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { PERSONAL_CREDENTIALS } from "./config";
-import { findUser } from "./config/users";
+import { findUser } from "../config/users";
 
 async function hashPassword(password: string): Promise<string> {
   const msgUint8 = new TextEncoder().encode(password);
