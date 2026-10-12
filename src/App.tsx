@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import LoginPage from "./LoginPage";
-import DashboardPage, { NavBar } from "./DashboardPage";
+import { NavBar } from "./NavBar";
 import DashboardHome from "./DashboardHome";
 import SourcesPage from "./SourcesPage";
 import SimulationsPage from "./SimulationsPage";
@@ -175,6 +175,7 @@ export default function App() {
           onNavigate={handleNavigate}
           currentPage={page}
           onLogout={handleLogout}
+          isAdmin={isAdmin}
         />
 
         {page === "home" && (

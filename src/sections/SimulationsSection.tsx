@@ -1,73 +1,22 @@
 import { useState } from "react";
+import type { ComponentType, CSSProperties } from "react";
+import { simStore, SIM_BASE } from "../config/simulationStore";
+import { LinkItem, pillOf, categoryList } from "../config/linkStore";
+import { LinkItemForm, LinkIframeModal } from "../ui/linkKit";
 
-const BASE = "https://2025akshat-lang.github.io/Akshat";
-
-const SIMS = [
-  {
-    id: "watercycle",
-    title: "Water Cycle Model",
-    file: "Water_cycle.html",
-    category: "Physics / Geography",
-    thumb: <WaterCycleThumb />,
-  },
-  {
-    id: "evaporation",
-    title: "Evaporation vs Boiling",
-    file: "Evaporation_Vs_boiling.html",
-    category: "Chemistry",
-    thumb: <EvaporationThumb />,
-  },
-  {
-    id: "distillation",
-    title: "Distillation Setup",
-    file: "Distillation_setup.html",
-    category: "Chemistry",
-    thumb: <DistillationThumb />,
-  },
-  {
-    id: "crystallization",
-    title: "Crystallization Process",
-    file: "crystallization.html",
-    category: "Chemistry",
-    thumb: <CrystalThumb />,
-  },
-  {
-    id: "vacuum",
-    title: "Vacuum Evaporation",
-    file: "vaccum_evaporation.html",
-    category: "Physics",
-    thumb: <VacuumThumb />,
-  },
-  {
-    id: "mixture",
-    title: "Mixture Analysis",
-    file: "Mixture.html",
-    category: "Chemistry",
-    thumb: <MixtureThumb />,
-  },
-  {
-    id: "chromatography",
-    title: "Paper Chromatography",
-    file: "Chromatography.html",
-    category: "Chemistry",
-    thumb: <ChromaThumb />,
-  },
-  {
-    id: "sublimation",
-    title: "Sublimation",
-    file: "Sublimation.html",
-    category: "Chemistry",
-    thumb: <SublimationThumb />,
-  },
-  {
-    id: "mindmap",
-    title: "Mind Map: Solutions",
-    file: "Mindmapsolution.html",
-    category: "Visual / Chemistry",
-    thumb: <MindmapThumb />,
-  },
-  // Lab_visit.html and Chemistry.html are now in Practicals (section 3)
-];
+// Hand-drawn SVG thumbnails for the original simulations (key = seed id).
+// Items added by the admin get a default icon thumbnail instead.
+const THUMBS: Record<string, ComponentType> = {
+  watercycle: WaterCycleThumb,
+  evaporation: EvaporationThumb,
+  distillation: DistillationThumb,
+  crystallization: CrystalThumb,
+  vacuum: VacuumThumb,
+  mixture: MixtureThumb,
+  chromatography: ChromaThumb,
+  sublimation: SublimationThumb,
+  mindmap: MindmapThumb,
+};
 
 // ─── Thumbnail SVGs ────────────────────────────────────────────────────────────
 
@@ -222,76 +171,55 @@ function MindmapThumb() {
   );
 }
 
-function LabThumb() {
+// Default thumbnail for admin-added simulations
+function DefaultThumb({ icon, accent, title }: { icon: string; accent: string; title: string }) {
   return (
-    <svg viewBox="0 0 280 190" style={{ width: "100%", height: "100%" }}>
-      <rect width="280" height="190" fill="#f0fdf4" />
-      <rect x="50" y="100" width="50" height="60" rx="6" fill="#bbf7d0" stroke="#16a34a" strokeWidth="2" />
-      <ellipse cx="75" cy="100" rx="25" ry="8" fill="#86efac" stroke="#16a34a" strokeWidth="1.5" />
-      <rect x="160" y="110" width="30" height="55" rx="3" fill="#bfdbfe" stroke="#3b82f6" strokeWidth="2" />
-      <ellipse cx="175" cy="110" rx="15" ry="5" fill="#93c5fd" stroke="#3b82f6" strokeWidth="1.5" />
-      <rect x="210" y="120" width="20" height="45" rx="3" fill="#fde68a" stroke="#d97706" strokeWidth="1.5" />
-      <line x1="40" y1="165" x2="240" y2="165" stroke="#374151" strokeWidth="2" />
-      <text x="140" y="182" textAnchor="middle" fill="#166534" fontSize="11" fontWeight="700">Virtual Lab Visit</text>
-    </svg>
-  );
-}
-
-function ChemThumb() {
-  return (
-    <svg viewBox="0 0 280 190" style={{ width: "100%", height: "100%" }}>
-      <rect width="280" height="190" fill="#1a0533" />
-      <circle cx="140" cy="85" r="30" fill="none" stroke="#a855f7" strokeWidth="2" />
-      <circle cx="140" cy="85" r="10" fill="#7c3aed" />
-      <ellipse cx="140" cy="85" rx="55" ry="20" fill="none" stroke="#818cf8" strokeWidth="1.5" transform="rotate(30,140,85)" />
-      <ellipse cx="140" cy="85" rx="55" ry="20" fill="none" stroke="#818cf8" strokeWidth="1.5" transform="rotate(-30,140,85)" />
-      {[0, 60, 120, 180, 240, 300].map((deg, i) => {
-        const r = 55; const rad = (deg * Math.PI) / 180;
-        const x = 140 + r * Math.cos(rad); const y = 85 + 20 * Math.sin(rad);
-        return <circle key={i} cx={x} cy={y} r="4" fill="#c084fc" />;
-      })}
-      <text x="140" y="160" textAnchor="middle" fill="#d8b4fe" fontSize="14" fontWeight="700">H₂O | NaCl | CO₂</text>
-      <text x="140" y="180" textAnchor="middle" fill="#a855f7" fontSize="11">Chemistry Overview</text>
-    </svg>
-  );
-}
-
-// ─── Iframe Modal ─────────────────────────────────────────────────────────────
-function IframeModal({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
-  return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.92)", display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 18px", background: "rgba(6,182,212,0.08)", borderBottom: "1px solid rgba(6,182,212,0.2)", backdropFilter: "blur(20px)", flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#06b6d4", boxShadow: "0 0 8px #06b6d4" }} />
-          <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: 14, fontWeight: 600, color: "#f1f5f9" }}>{title}</span>
-          <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#475569" }}>· Interactive Simulation</span>
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <a href={url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#64748b", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 6, padding: "7px 14px", textDecoration: "none" }}>Open in new tab ↗</a>
-          <button onClick={onClose} style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#f87171", background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.2)", borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}>✕ Close</button>
-        </div>
-      </div>
-      <iframe src={url} title={title} sandbox="allow-scripts allow-same-origin allow-forms allow-popups" style={{ flex: 1, border: "none", width: "100%", height: "100%" }} allow="fullscreen" />
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: `linear-gradient(135deg, ${accent}, #0f172a)`, padding: 12, boxSizing: "border-box" }}>
+      <div style={{ fontSize: 56, lineHeight: 1 }}>{icon}</div>
+      <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.9)", textAlign: "center" }}>{title}</div>
     </div>
   );
 }
 
+const adminBtn = (bg: string, color: string): CSSProperties => ({
+  background: bg, color, border: "none", borderRadius: 8, padding: "10px 20px",
+  fontFamily: "'Outfit',sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer",
+});
+
 // ─── Main Section ─────────────────────────────────────────────────────────────
-export default function SimulationsSection({ onBack, isAdmin: _isAdmin = false }: { onBack: () => void; isAdmin?: boolean }) {
-  const [active, setActive] = useState<{ url: string; title: string } | null>(null);
+export default function SimulationsSection({ onBack, isAdmin = false }: { onBack: () => void; isAdmin?: boolean }) {
+  const [sims, setSims] = useState<LinkItem[]>(() => simStore.get());
+  const [active, setActive] = useState<LinkItem | null>(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<LinkItem | null>(null);
 
-  const categories = ["All", ...Array.from(new Set(SIMS.map((s) => s.category.split(" /")[0].trim())))];
-  const filtered = SIMS.filter((s) => {
-    const matchCat = filter === "All" || s.category.includes(filter);
+  const pills = Array.from(new Set(sims.map(s => pillOf(s.category))));
+  const categories = ["All", ...pills];
+  const activeFilter = categories.includes(filter) ? filter : "All";
+
+  const filtered = sims.filter(s => {
+    const matchCat = activeFilter === "All" || categoryList(s.category).includes(activeFilter);
     const matchSearch = s.title.toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
   });
 
+  const formProps = {
+    noun: "Simulation", base: SIM_BASE, categories: pills,
+    defaultAccent: "#06b6d4", defaultIcon: "⌬",
+  };
+
+  function renameSection() {
+    const next = prompt(`Rename section "${activeFilter}" to:`, activeFilter);
+    if (!next || !next.trim() || next.trim() === activeFilter) return;
+    setSims(simStore.renameCategory(activeFilter, next.trim()));
+    setFilter(next.trim());
+  }
+
   return (
     <div style={{ minHeight: "100vh", paddingTop: 58 }}>
-      {active && <IframeModal url={active.url} title={active.title} onClose={() => setActive(null)} />}
+      {active && <LinkIframeModal url={active.url} title={active.title} tag="Interactive Simulation" accent={active.accent} onClose={() => setActive(null)} />}
 
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px" }}>
         {/* Back + header */}
@@ -299,59 +227,103 @@ export default function SimulationsSection({ onBack, isAdmin: _isAdmin = false }
           ← Back to Dashboard
         </button>
 
-        <div style={{ marginBottom: 36 }}>
-          <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#06b6d4", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10 }}>
-            Section 1 · Simulations & Animations
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 16, marginBottom: 28 }}>
+          <div>
+            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#06b6d4", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10 }}>
+              Section 1 · Simulations & Animations
+            </div>
+            <h1 style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(28px,4vw,48px)", fontWeight: 800, color: "#0f172a", margin: "0 0 10px", lineHeight: 1.05 }}>
+              Interactive Science Models
+            </h1>
+            <p style={{ fontFamily: "'Outfit',sans-serif", fontSize: 15, color: "#64748b", margin: 0 }}>
+              {sims.length} simulation{sims.length !== 1 ? "s" : ""}. Click a card to run it inside the page or open it in a new tab.
+            </p>
           </div>
-          <h1 style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(28px,4vw,48px)", fontWeight: 800, color: "#f8f8ff", margin: "0 0 10px", lineHeight: 1.05 }}>
-            Interactive Science Models
-          </h1>
-          <p style={{ fontFamily: "'Outfit',sans-serif", fontSize: 15, color: "#64748b", margin: 0 }}>
-            Class 9 Science — open animated practicals. Click to run inside the page or open in a new tab.
-          </p>
+          {isAdmin && (
+            <button onClick={() => { setAdding(v => !v); setEditing(null); }}
+              style={adminBtn(adding ? "#f1f5f9" : "#06b6d4", adding ? "#64748b" : "#fff")}>
+              {adding ? "✕ Cancel" : "+ Add Simulation"}
+            </button>
+          )}
         </div>
+
+        {isAdmin && adding && (
+          <LinkItemForm {...formProps}
+            onSave={item => { setSims(simStore.add(item)); setAdding(false); }}
+            onCancel={() => setAdding(false)} />
+        )}
+        {isAdmin && editing && (
+          <LinkItemForm key={editing.id} {...formProps} initial={editing}
+            onSave={changes => { setSims(simStore.update(editing.id, changes)); setEditing(null); }}
+            onCancel={() => setEditing(null)} />
+        )}
 
         {/* Search + filter */}
         <div style={{ display: "flex", gap: 12, marginBottom: 28, flexWrap: "wrap", alignItems: "center" }}>
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search simulations..."
-            style={{ flex: "1 1 220px", maxWidth: 320, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: "10px 14px", color: "#f9fafb", fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", boxSizing: "border-box" }} />
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            style={{ flex: "1 1 220px", maxWidth: 320, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 14px", color: "#0f172a", fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", boxSizing: "border-box" }} />
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             {categories.map((cat) => (
               <button key={cat} onClick={() => setFilter(cat)}
-                style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: filter === cat ? "#06b6d4" : "rgba(255,255,255,0.05)", color: filter === cat ? "#000" : "#64748b", transition: "all 0.15s" }}>
+                style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: activeFilter === cat ? "#06b6d4" : "#f1f5f9", color: activeFilter === cat ? "#fff" : "#64748b", transition: "all 0.15s" }}>
                 {cat}
               </button>
             ))}
+            {isAdmin && activeFilter !== "All" && (
+              <button onClick={renameSection}
+                style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, padding: "7px 12px", borderRadius: 8, border: "1px dashed #94a3b8", cursor: "pointer", background: "none", color: "#64748b" }}>
+                ✏ Rename "{activeFilter}"
+              </button>
+            )}
           </div>
         </div>
 
+        {filtered.length === 0 && (
+          <div style={{ textAlign: "center", padding: "60px 20px", background: "#fff", borderRadius: 14, border: "1px dashed #e2e8f0", fontFamily: "'Outfit',sans-serif", fontSize: 14, color: "#94a3b8" }}>
+            {sims.length === 0 ? (isAdmin ? "No simulations yet. Use “+ Add Simulation”." : "No simulations yet.") : "Nothing matches your search."}
+          </div>
+        )}
+
         {/* Gallery grid — dark card style matching e-portfolio */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 22 }}>
-          {filtered.map((sim, idx) => (
-            <div key={sim.id}
-              style={{ background: "#0d1117", borderRadius: 18, overflow: "hidden", cursor: "pointer", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 10px 30px rgba(0,0,0,0.4)", transition: "transform 0.3s ease, box-shadow 0.3s ease", animation: `cardEntrance 0.4s ease ${idx * 0.05}s both` }}
-              onMouseEnter={(e) => { const el = e.currentTarget; el.style.transform = "translateY(-6px)"; el.style.boxShadow = "0 16px 40px rgba(0,229,255,0.2)"; }}
-              onMouseLeave={(e) => { const el = e.currentTarget; el.style.transform = "translateY(0)"; el.style.boxShadow = "0 10px 30px rgba(0,0,0,0.4)"; }}
-              onClick={() => setActive({ url: `${BASE}/${sim.file}`, title: sim.title })}
-            >
-              {/* Thumbnail */}
-              <div style={{ width: "100%", height: 190, position: "relative", overflow: "hidden", background: "#eef7ff" }}>
-                {sim.thumb}
-              </div>
-              {/* Card content */}
-              <div style={{ padding: 16, background: "#0d1117" }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 8, lineHeight: 1.3, fontFamily: "'Outfit',sans-serif" }}>
-                  {sim.title}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%, 260px),1fr))", gap: 22 }}>
+          {filtered.map((sim, idx) => {
+            const Thumb = sim.thumbKey ? THUMBS[sim.thumbKey] : undefined;
+            return (
+              <div key={sim.id}
+                style={{ background: "#0d1117", borderRadius: 18, overflow: "hidden", cursor: "pointer", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 10px 30px rgba(0,0,0,0.4)", transition: "transform 0.3s ease, box-shadow 0.3s ease", animation: `cardEntrance 0.4s ease ${idx * 0.05}s both` }}
+                onMouseEnter={(e) => { const el = e.currentTarget; el.style.transform = "translateY(-6px)"; el.style.boxShadow = "0 16px 40px rgba(0,229,255,0.2)"; }}
+                onMouseLeave={(e) => { const el = e.currentTarget; el.style.transform = "translateY(0)"; el.style.boxShadow = "0 10px 30px rgba(0,0,0,0.4)"; }}
+                onClick={() => setActive(sim)}
+              >
+                {/* Thumbnail */}
+                <div style={{ width: "100%", height: 190, position: "relative", overflow: "hidden", background: "#eef7ff" }}>
+                  {Thumb ? <Thumb /> : <DefaultThumb icon={sim.icon} accent={sim.accent} title={sim.title} />}
+                  {isAdmin && (
+                    <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                      <button aria-label="Edit" onClick={() => { setEditing(sim); setAdding(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                        style={{ background: "rgba(255,255,255,0.92)", border: "none", borderRadius: 8, padding: "6px 9px", fontSize: 13, cursor: "pointer", color: "#334155" }}>✏</button>
+                      <button aria-label="Delete" onClick={() => { if (confirm(`Delete "${sim.title}"?`)) setSims(simStore.remove(sim.id)); }}
+                        style={{ background: "rgba(254,226,226,0.95)", border: "none", borderRadius: 8, padding: "6px 9px", fontSize: 13, cursor: "pointer", color: "#dc2626" }}>🗑</button>
+                    </div>
+                  )}
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
-                  <span style={{ fontSize: 13, color: "#94a3b8", fontFamily: "'Outfit',sans-serif" }}>Class 9th Science Model</span>
-                  <span style={{ background: "#0284c7", color: "#fff", padding: "5px 12px", borderRadius: 8, fontWeight: 600, fontSize: 11, letterSpacing: "0.3px", fontFamily: "'Outfit',sans-serif" }}>
-                    3D Simulation
-                  </span>
+                {/* Card content */}
+                <div style={{ padding: 16, background: "#0d1117" }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 8, lineHeight: 1.3, fontFamily: "'Outfit',sans-serif" }}>
+                    {sim.title}
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 8 }}>
+                    <span style={{ fontSize: 13, color: "#94a3b8", fontFamily: "'Outfit',sans-serif" }}>{sim.subtitle}</span>
+                    {sim.badge && (
+                      <span style={{ background: "#0284c7", color: "#fff", padding: "5px 12px", borderRadius: 8, fontWeight: 600, fontSize: 11, letterSpacing: "0.3px", fontFamily: "'Outfit',sans-serif", whiteSpace: "nowrap" }}>
+                        {sim.badge}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
