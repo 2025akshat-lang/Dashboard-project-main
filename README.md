@@ -1,4 +1,4 @@
-# 📊 KnowledgeOS — Project Kundli (README v5.0 · Master)
+# 📊 KnowledgeOS — Project Kundli (README v5.0 · )
 
 **Live:** https://2025akshat-lang.github.io/Dashboard-project-main/
 **Repo:** `2025akshat-lang/Dashboard-project-main` (🔒 appears private; the Pages site is public)
@@ -9,7 +9,7 @@
 
 ## 0. How to use this document
 
-### 0.1 (the main purpose)
+### 0.1 With an AI (the main purpose)
 1. Paste this whole README first.
 2. Describe the task. Use the **symptom router (§2)** or the **file-to-task map (§15)** to know which file(s) to upload — upload **only those** (plus screenshots / PDFs / notes of the idea).
 3. Ask the AI to: *return full updated files, list any other file that must change, keep localStorage keys, update bug status in §10 and add a row to §17*.
@@ -33,9 +33,9 @@ Code seen: `main.tsx`, `index.css`, `vite-env.d.ts`, `App.tsx`, `LoginPage.tsx`,
 ### 0.5 Open decisions (need the owner's answer)
 | # | Question | Why it matters |
 | :--- | :--- | :--- |
-| D1 | **npm or pnpm?** CI uses `npm install` + `package-lock.json`; local tooling (`.mise.toml`, `pnpm-lock.yaml`) uses pnpm | Live site and local build use different dependency versions (B64). All commands in this README use **npm** until you decide |
-| D2 | **"Drive C / Drive D"** — comments in `playgroundStore` / `analyticsStore` say "Drive D config, don't import from Drive C files". Which files are C and which are D? | Hypothesis in §16 is a guess |
-| D3 | **Tailwind: keep or remove?** (B60) | Decides vite.config + deps + AGENTS.md |
+| D1 | ✅ **DECIDED (owner delegated): npm.** CI already uses npm + `package-lock.json`. Action: delete `pnpm-lock.yaml`, remove `"npm:pnpm"` from `.mise.toml`, use `npm ci` | B64 |
+| D2 | ✅ **ANSWERED by owner: "Drive C" = SYSTEM layer (code that should rarely change); "Drive D" = CONTENT/DATA layer (things that change often).** Modelled on OS architecture. Mapping in §3.2 | Replaces the old guess in §16 |
+| D3 | ✅ **DECIDED (owner delegated): remove Tailwind** (whole app is inline-styled; fewer deps, less to break). Action: delete `@import 'tailwindcss'` from `index.css`, remove `tailwindcss` + `@tailwindcss/vite` from deps | B60 |
 | D4 | **Shared storage backend** for B1 (manifest.json in the `Akshat` repo vs Supabase/Firebase) | Biggest architectural change on the roadmap |
 
 ---
@@ -159,6 +159,17 @@ index.html → main.tsx → <App/>
 **Owner's goals:** (1) content added without code changes (paste a GitHub link, no code edit), (2) every part **isolated** — one broken section must not affect the rest, (3) everything modifiable when admin is logged in, (4) fast / smooth / futuristic, (5) AI-friendly documentation so only the needed file is uploaded.
 
 > ⚠️ **#1 architectural truth (B1):** everything the admin adds (practicals, mock tests, notes, PDFs, projects, snippets, lesson plans, **viewer accounts**…) lives in **that browser's localStorage only**. Other devices/visitors see only seed data written in code. Clearing site data erases everything.
+
+### 3.2 System layer (Drive C) vs Content layer (Drive D) — owner's original design
+Owner's principle: **system files should almost never change; content should change freely without touching system code** (like C: for OS, D: for data).
+
+| Layer | Meaning | Files (current mapping 🔶) | Rule |
+| :--- | :--- | :--- | :--- |
+| **C — System** | shell, routing, auth, shared UI, store engine, build/CI | `main.tsx`, `App.tsx`, `LoginPage.tsx`, `DashboardHome.tsx`, `DashboardPage.tsx` (NavBar), `index.html`, `index.css`, vite/ts/CI files, *(future)* `src/ui/*`, `createStore`, `sections/registry.ts` | changes rarely; any change must pass typecheck + build; sections never edit it |
+| **D — Content/Data** | what the user sees and the admin edits | `src/config/*` (seeds, stores, content.ts), the `Akshat` GitHub-Pages repo (simulations, practicals, eportfolio), *(future)* `manifest.json` | changes often; **must never require editing C files** (this is the "paste a GitHub link, zero code change" feature) |
+| **Sections** | feature modules sitting between C and D | `src/sections/*` | read D through stores; plug into C through the `({onBack,isAdmin})` contract |
+
+Known violations of the C/D split (fix list): content hard-coded in section files — `SIMS` + `THUMBS` (Simulations), `REACTION_DB` (ChemToolkit), `BASE` URL (ArtCraft), `SEED_SLIDES` (StemClassroom), seeds inside PdfReader/FutureProjects, `config.ts` legacy mixing credentials + content. Moving these into `config/` / manifest is roadmap §11.3.
 
 ### 3.1 Isolation reality check ("blast radius")
 Goal: one section's failure must not touch others. Current state:
@@ -826,4 +837,5 @@ Inline style={{}} with Fraunces / Outfit / JetBrains Mono. Tailwind utilities ar
 | 12-Oct-2026 | **README v4.2** | Build/config audit (vite, tsconfig, package, index.html, AGENTS, lockfiles, LFS); SimulationsPage confirmed dead; B60–B65. | `README.md` |
 | 12-Oct-2026 | **README v4.3** | deploy.yml verified (npm, Node 20, no LFS); B64 updated; B66–B67; `src/imports` leftovers. | `README.md` |
 | 12-Oct-2026 | **README v5.0 — Master Merge** | Merged v4 + patches into one document; added symptom router (§2), isolation/blast-radius analysis (§3.1), performance findings (§9.5), SECTIONS/ErrorBoundary/createStore design (§11.3), open decisions (§0.5), prompt templates, proposed AGENTS.md/deploy.yml/vite.config.ts. | `README.md` |
+| 12-Oct-2026 | **README v5.1 — decisions** | Owner answered D2 (C = system, D = content); D1 → npm, D3 → remove Tailwind (delegated); added §3.2 C/D layer map and violations list. | `README.md` |
 | *YYYY-MM-DD* | *Update Tag* | *e.g., Fixed B26 custom-quiz off-by-one.* | *e.g., `sections/GovtExamSection.tsx`* |
