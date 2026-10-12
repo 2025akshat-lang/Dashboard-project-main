@@ -1,4 +1,13 @@
-const BASE = "https://2025akshat-lang.github.io/Akshat";
+import { useState } from "react";
+import type { CSSProperties } from "react";
+import { artStore, ART_BASE } from "../config/ArtCraftStore";
+import { LinkItem, pillOf, categoryList } from "../config/linkStore";
+import { LinkItemForm, LinkIframeModal } from "../ui/linkKit";
+
+const adminBtn = (bg: string, color: string): CSSProperties => ({
+  background: bg, color, border: "none", borderRadius: 8, padding: "10px 20px",
+  fontFamily: "'Outfit',sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer",
+});
 
 export default function ArtCraftSection({ onBack, isAdmin = false }: { onBack: () => void; isAdmin?: boolean }) {
   const [items, setItems] = useState<LinkItem[]>(() => artStore.get());
@@ -23,7 +32,6 @@ export default function ArtCraftSection({ onBack, isAdmin = false }: { onBack: (
     setItems(artStore.renameCategory(activeFilter, next.trim()));
     setFilter(next.trim());
   }
-
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", paddingTop: 58 }}>
       {active && <LinkIframeModal url={active.url} title={active.title} tag="Art & Craft" accent={active.accent} onClose={() => setActive(null)} />}
