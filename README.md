@@ -1,4 +1,4 @@
-# 📊 KnowledgeOS — Project Kundli (README v5.0 · Master Merge)
+# 📊 KnowledgeOS — Project Kundli (README v5.0 · Master)
 
 **Live:** https://2025akshat-lang.github.io/Dashboard-project-main/
 **Repo:** `2025akshat-lang/Dashboard-project-main` (🔒 appears private; the Pages site is public)
@@ -9,7 +9,7 @@
 
 ## 0. How to use this document
 
-### 0.1 With an AI (the main purpose)
+### 0.1 (the main purpose)
 1. Paste this whole README first.
 2. Describe the task. Use the **symptom router (§2)** or the **file-to-task map (§15)** to know which file(s) to upload — upload **only those** (plus screenshots / PDFs / notes of the idea).
 3. Ask the AI to: *return full updated files, list any other file that must change, keep localStorage keys, update bug status in §10 and add a row to §17*.
