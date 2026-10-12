@@ -1,22 +1,73 @@
 import { useState } from "react";
-import type { ComponentType, CSSProperties } from "react";
-import { simStore, SIM_BASE } from "../config/simulationStore";
-import { LinkItem, pillOf, categoryList } from "../config/linkStore";
-import { LinkItemForm, LinkIframeModal } from "../ui/linkKit";
 
-// Hand-drawn SVG thumbnails for the original simulations (key = seed id).
-// Items added by the admin get a default icon thumbnail instead.
-const THUMBS: Record<string, ComponentType> = {
-  watercycle: WaterCycleThumb,
-  evaporation: EvaporationThumb,
-  distillation: DistillationThumb,
-  crystallization: CrystalThumb,
-  vacuum: VacuumThumb,
-  mixture: MixtureThumb,
-  chromatography: ChromaThumb,
-  sublimation: SublimationThumb,
-  mindmap: MindmapThumb,
-};
+const BASE = "https://2025akshat-lang.github.io/Akshat";
+
+const SIMS = [
+  {
+    id: "watercycle",
+    title: "Water Cycle Model",
+    file: "Water_cycle.html",
+    category: "Physics / Geography",
+    thumb: <WaterCycleThumb />,
+  },
+  {
+    id: "evaporation",
+    title: "Evaporation vs Boiling",
+    file: "Evaporation_Vs_boiling.html",
+    category: "Chemistry",
+    thumb: <EvaporationThumb />,
+  },
+  {
+    id: "distillation",
+    title: "Distillation Setup",
+    file: "Distillation_setup.html",
+    category: "Chemistry",
+    thumb: <DistillationThumb />,
+  },
+  {
+    id: "crystallization",
+    title: "Crystallization Process",
+    file: "crystallization.html",
+    category: "Chemistry",
+    thumb: <CrystalThumb />,
+  },
+  {
+    id: "vacuum",
+    title: "Vacuum Evaporation",
+    file: "vaccum_evaporation.html",
+    category: "Physics",
+    thumb: <VacuumThumb />,
+  },
+  {
+    id: "mixture",
+    title: "Mixture Analysis",
+    file: "Mixture.html",
+    category: "Chemistry",
+    thumb: <MixtureThumb />,
+  },
+  {
+    id: "chromatography",
+    title: "Paper Chromatography",
+    file: "Chromatography.html",
+    category: "Chemistry",
+    thumb: <ChromaThumb />,
+  },
+  {
+    id: "sublimation",
+    title: "Sublimation",
+    file: "Sublimation.html",
+    category: "Chemistry",
+    thumb: <SublimationThumb />,
+  },
+  {
+    id: "mindmap",
+    title: "Mind Map: Solutions",
+    file: "Mindmapsolution.html",
+    category: "Visual / Chemistry",
+    thumb: <MindmapThumb />,
+  },
+  // Lab_visit.html and Chemistry.html are now in Practicals (section 3)
+];
 
 // ─── Thumbnail SVGs ────────────────────────────────────────────────────────────
 
@@ -219,7 +270,7 @@ export default function SimulationsSection({ onBack, isAdmin = false }: { onBack
 
   return (
     <div style={{ minHeight: "100vh", paddingTop: 58 }}>
-      {active && <LinkIframeModal url={active.url} title={active.title} tag="Interactive Simulation" accent={active.accent} onClose={() => setActive(null)} />}
+      {active && <IframeModal url={active.url} title={active.title} onClose={() => setActive(null)} />}
 
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px" }}>
         {/* Back + header */}
@@ -285,41 +336,28 @@ export default function SimulationsSection({ onBack, isAdmin = false }: { onBack
         )}
 
         {/* Gallery grid — dark card style matching e-portfolio */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%, 260px),1fr))", gap: 22 }}>
-          {filtered.map((sim, idx) => {
-            const Thumb = sim.thumbKey ? THUMBS[sim.thumbKey] : undefined;
-            return (
-              <div key={sim.id}
-                style={{ background: "#0d1117", borderRadius: 18, overflow: "hidden", cursor: "pointer", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 10px 30px rgba(0,0,0,0.4)", transition: "transform 0.3s ease, box-shadow 0.3s ease", animation: `cardEntrance 0.4s ease ${idx * 0.05}s both` }}
-                onMouseEnter={(e) => { const el = e.currentTarget; el.style.transform = "translateY(-6px)"; el.style.boxShadow = "0 16px 40px rgba(0,229,255,0.2)"; }}
-                onMouseLeave={(e) => { const el = e.currentTarget; el.style.transform = "translateY(0)"; el.style.boxShadow = "0 10px 30px rgba(0,0,0,0.4)"; }}
-                onClick={() => setActive(sim)}
-              >
-                {/* Thumbnail */}
-                <div style={{ width: "100%", height: 190, position: "relative", overflow: "hidden", background: "#eef7ff" }}>
-                  {Thumb ? <Thumb /> : <DefaultThumb icon={sim.icon} accent={sim.accent} title={sim.title} />}
-                  {isAdmin && (
-                    <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 6 }} onClick={(e) => e.stopPropagation()}>
-                      <button aria-label="Edit" onClick={() => { setEditing(sim); setAdding(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                        style={{ background: "rgba(255,255,255,0.92)", border: "none", borderRadius: 8, padding: "6px 9px", fontSize: 13, cursor: "pointer", color: "#334155" }}>✏</button>
-                      <button aria-label="Delete" onClick={() => { if (confirm(`Delete "${sim.title}"?`)) setSims(simStore.remove(sim.id)); }}
-                        style={{ background: "rgba(254,226,226,0.95)", border: "none", borderRadius: 8, padding: "6px 9px", fontSize: 13, cursor: "pointer", color: "#dc2626" }}>🗑</button>
-                    </div>
-                  )}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 22 }}>
+          {filtered.map((sim, idx) => (
+            <div key={sim.id}
+              style={{ background: "#0d1117", borderRadius: 18, overflow: "hidden", cursor: "pointer", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 10px 30px rgba(0,0,0,0.4)", transition: "transform 0.3s ease, box-shadow 0.3s ease", animation: `cardEntrance 0.4s ease ${idx * 0.05}s both` }}
+              onMouseEnter={(e) => { const el = e.currentTarget; el.style.transform = "translateY(-6px)"; el.style.boxShadow = "0 16px 40px rgba(0,229,255,0.2)"; }}
+              onMouseLeave={(e) => { const el = e.currentTarget; el.style.transform = "translateY(0)"; el.style.boxShadow = "0 10px 30px rgba(0,0,0,0.4)"; }}
+              onClick={() => setActive({ url: `${BASE}/${sim.file}`, title: sim.title })}
+            >
+              {/* Thumbnail */}
+              <div style={{ width: "100%", height: 190, position: "relative", overflow: "hidden", background: "#eef7ff" }}>
+                {sim.thumb}
+              </div>
+              {/* Card content */}
+              <div style={{ padding: 16, background: "#0d1117" }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 8, lineHeight: 1.3, fontFamily: "'Outfit',sans-serif" }}>
+                  {sim.title}
                 </div>
-                {/* Card content */}
-                <div style={{ padding: 16, background: "#0d1117" }}>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 8, lineHeight: 1.3, fontFamily: "'Outfit',sans-serif" }}>
-                    {sim.title}
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 8 }}>
-                    <span style={{ fontSize: 13, color: "#94a3b8", fontFamily: "'Outfit',sans-serif" }}>{sim.subtitle}</span>
-                    {sim.badge && (
-                      <span style={{ background: "#0284c7", color: "#fff", padding: "5px 12px", borderRadius: 8, fontWeight: 600, fontSize: 11, letterSpacing: "0.3px", fontFamily: "'Outfit',sans-serif", whiteSpace: "nowrap" }}>
-                        {sim.badge}
-                      </span>
-                    )}
-                  </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
+                  <span style={{ fontSize: 13, color: "#94a3b8", fontFamily: "'Outfit',sans-serif" }}>Class 9th Science Model</span>
+                  <span style={{ background: "#0284c7", color: "#fff", padding: "5px 12px", borderRadius: 8, fontWeight: 600, fontSize: 11, letterSpacing: "0.3px", fontFamily: "'Outfit',sans-serif" }}>
+                    3D Simulation
+                  </span>
                 </div>
               </div>
             );
@@ -328,4 +366,4 @@ export default function SimulationsSection({ onBack, isAdmin = false }: { onBack
       </div>
     </div>
   );
-}
+                               }

@@ -2,6 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { PERSONAL_CREDENTIALS } from "./config";
 import { findUser } from "./config/users";
 
+async function hashPassword(password: string): Promise<string> {
+  const msgUint8 = new TextEncoder().encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 interface Props {
   onLogin: (name: string, role?: "admin" | "viewer") => void;
 }
@@ -75,7 +82,6 @@ function SkullSVG({ denied }: { denied: boolean }) {
       <text fill="#ffffff" fontSize="42" fontWeight="900" fontFamily="Arial,sans-serif" letterSpacing="13">
         <textPath href="#textPath" startOffset="55%" textAnchor="middle">BRAIN</textPath>
       </text>
-      {/* Skull outline */}
       <path className="bone" strokeWidth="7" stroke="#f3f3f3" strokeLinecap="round" strokeLinejoin="round" fill="none"
         d="M45 145 L40 100 Q42 38 165 28 Q288 38 290 100 L285 145" />
       <path stroke="#cfcfcf" strokeWidth="1.8" strokeLinecap="round" fill="none"
@@ -92,7 +98,6 @@ function SkullSVG({ denied }: { denied: boolean }) {
         d="M283 108 L278 181 L263 188" />
       <path stroke="#cfcfcf" strokeWidth="1.8" strokeLinecap="round" fill="none"
         d="M42 127 L59 113 M44 142 L62 127 M288 127 L271 113 M286 142 L268 127" />
-      {/* Cranium */}
       <path fill="#050607" stroke="#f2f2f2" strokeWidth="4"
         d="M78 105 Q73 74 96 57 Q120 39 175 40 Q210 39 234 57 Q267 74 252 105 L247 178 Q242 198 225 216 Q200 248 165 239 Q130 238 105 216 Q98 198 83 168 Z" />
       <path stroke="#cfcfcf" strokeWidth="1.8" fill="none" d="M90 91 Q128 61 137 55" />
@@ -100,7 +105,6 @@ function SkullSVG({ denied }: { denied: boolean }) {
       <path stroke="#cfcfcf" strokeWidth="1.8" fill="none" d="M101 76 Q125 55 165 53 Q205 55 229 76" />
       <path stroke="#cfcfcf" strokeWidth="1.8" fill="none" d="M91 106 Q110 82 132 80" />
       <path stroke="#cfcfcf" strokeWidth="1.8" fill="none" d="M239 106 Q220 82 198 80" />
-      {/* Eyes */}
       <path id="eyes" fill={eyeFill} stroke="#efff9a" strokeWidth="2"
         style={{ filter: eyeFilter, transition: "fill .35s, filter .35s" }}
         d="M79 102 Q100 86 130 88 Q155 91 165 100 Q175 91 200 88 Q230 86 251 102 Q258 118 242 133 Q220 140 200 128 Q182 117 165 109 Q148 117 130 128 Q110 140 88 133 Q72 118 79 102 Z" />
@@ -109,14 +113,12 @@ function SkullSVG({ denied }: { denied: boolean }) {
       <path stroke="#cfcfcf" strokeWidth="1.8" fill="none" d="M142 102 L148 139 M188 122 L182 139" />
       <path d="M164.3 121 L165.7 121 L165.7 131 C162.7 131 160.5 133.3 160.5 136.3 L159 140.8 C156.8 143 153 144.5 152.2 147.5 C151.5 149 153.8 149.8 165 149.8 C176.2 149.8 178.5 149 177.8 147.5 C177 144.5 173.2 143 171 140.8 L169.5 136.3 C169.5 133.3 167.3 131 164.3 131 Z"
         fill="#f5f5f5" stroke="#fff" strokeWidth="2" />
-      {/* Upper jaw */}
       <g>
         <path fill="#050607" stroke="#f2f2f2" strokeWidth="3.5"
           d="M83 168 Q90 195 105 216 L135 220 Q165 226 195 220 L225 216 Q240 195 247 168 Q205 180 165 180 Q125 180 83 168 Z" />
         {["M102 168 L111 171 L111 187 L103 185 Z","M113 171 L123 174 L123 189 L114 187 Z","M125 174 L135 176 L135 191 L126 189 Z","M137 176 L148 178 L148 193 L138 192 Z","M150 178 L160 179 L160 194 L151 194 Z","M170 179 L180 178 L180 194 L171 194 Z","M182 178 L193 176 L193 193 L183 192 Z","M195 176 L205 174 L205 191 L196 189 Z","M207 174 L217 171 L217 189 L208 187 Z","M219 171 L228 168 L227 185 L220 185 Z"]
           .map((d, i) => <path key={i} fill="#eeeeee" stroke="#111" strokeWidth="1.7" d={d} />)}
       </g>
-      {/* Lower jaw — animated */}
       <g style={{ animation: "jawChatter 3.2s infinite linear", transformBox: "fill-box", transformOrigin: "center top" }}>
         <path fill="#050607" stroke="#f2f2f2" strokeWidth="3.5"
           d="M95 188 Q100 222 130 236 Q165 247 200 236 Q230 222 235 188 Q200 204 165 204 Q130 204 95 188 Z" />
@@ -239,12 +241,18 @@ export default function LoginPage({ onLogin }: Props) {
   const [pendingRole, setPendingRole] = useState<"admin" | "viewer">("admin");
   const [pendingName, setPendingName] = useState(PERSONAL_CREDENTIALS.name);
 
-  const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emailMatch = username.trim().toLowerCase() === PERSONAL_CREDENTIALS.email.toLowerCase();
-    const altMatch = username.trim().toLowerCase() === "akshat";
-    // Check admin credentials first
-    if ((emailMatch || altMatch) && password === PERSONAL_CREDENTIALS.password) {
+    
+    const inputUsername = username.trim().toLowerCase();
+    const adminEmail = PERSONAL_CREDENTIALS.email.toLowerCase();
+    const adminAlt = "akshat";
+    
+    // 1. सबसे पहले
+    const inputHash = await hashPassword(password);
+    
+    // 2.
+    if ((inputUsername === adminEmail || inputUsername === adminAlt) && inputHash === PERSONAL_CREDENTIALS.passwordHash) {
       const name = PERSONAL_CREDENTIALS.name;
       setOperatorName(name.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "OPERATOR");
       setPendingRole("admin");
@@ -252,7 +260,8 @@ export default function LoginPage({ onLogin }: Props) {
       setBooting(true);
       return;
     }
-    // Then check viewer accounts
+
+    // 3.
     const viewer = findUser(username.trim(), password);
     if (viewer) {
       setOperatorName(viewer.name.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "OPERATOR");
@@ -261,9 +270,12 @@ export default function LoginPage({ onLogin }: Props) {
       setBooting(true);
       return;
     }
+
+    // 4. (Error) दिखाएँ
     setDenied(true);
     setShowDenied(true);
   };
+
 
   const handleRetry = () => {
     setDenied(false);
@@ -376,7 +388,7 @@ export default function LoginPage({ onLogin }: Props) {
               <SkullSVG denied={denied} />
             </div>
 
-            {/* HACKERS NETWORK label */}
+            {/* ADMIN NETWORK label */}
             <div style={{
               color: "#e6e6e6", fontSize: 12, fontWeight: 700,
               letterSpacing: 4, textAlign: "center", margin: "5px 0 15px",
