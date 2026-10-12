@@ -1,4 +1,4 @@
-const BASE = "https://2025akshat-lang.github.io/Akshat";
+const BASE = "https://2025akshat-lang.github.io/Akshat/eportfolio";
 
 export default function ArtCraftSection({ onBack, isAdmin: _isAdmin = false }: { onBack: () => void; isAdmin?: boolean }) {
   return (
