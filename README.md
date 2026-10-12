@@ -1,9 +1,9 @@
-# 📊 KnowledgeOS — Project Kundli (README v5.0 · )
+# 📊 KnowledgeOS — Project Kundli (README v5.3 · Master Merge + v5.2 changes)
 
 **Live:** https://2025akshat-lang.github.io/Dashboard-project-main/
 **Repo:** `2025akshat-lang/Dashboard-project-main` (🔒 appears private; the Pages site is public)
 **Stack:** Vite 8 · React 19 · TypeScript 5.9 · inline `style={{}}` styling (Tailwind is imported but effectively unused) · GitHub Pages via GitHub Actions
-**Owner / Admin:** Akshat · **Last updated:** 12-Oct-2026 · **Supersedes:** README v1–v4 + patches v4.1, v4.2, v4.3
+**Owner / Admin:** Akshat · **Last updated:** 12-Oct-2026 (night) · **Supersedes:** README v1–v5.1 and the short "v5.2" changelog document (the v5.2 text was only a skeleton — **do not use it as the repo README**, it drops ~90 % of this file)
 
 ---
 
@@ -27,6 +27,8 @@ Read §1 (what each file does) → §2 (which file for which problem) → that f
 | 🔴 🟠 🟡 | Bug severity high / medium / low |
 
 ### 0.4 What has been read
+> ⚠️ **After v5.1 the owner changed code (v5.2a/b/c, §0.6).** Files created/changed in v5.2 — `NavBar.tsx`, `menuGroups.ts`, `linkStore.ts`, `simulationStore.ts`, `artCraftStore.ts`, `ui/linkKit.tsx`, new `SimulationsSection.tsx`, new `ArtCraftSection.tsx`, `DashboardHome.tsx`, `App.tsx` — have **not been uploaded**; they are documented here only from the owner's changelog (🔶). Cards §8.1/§8.4 below describe the **old** versions.
+
 **Everything in the repo has been read (✅)** except the *contents* of `src/imports/Gallery.html` and `src/imports/axat_mock.html` (❓, unreferenced leftovers, B67).
 Code seen: `main.tsx`, `index.css`, `vite-env.d.ts`, `App.tsx`, `LoginPage.tsx`, `DashboardHome.tsx`, `DashboardPage.tsx`, `SourcesPage.tsx`, `SimulationsPage.tsx`, `config.ts`; all 10 files of `src/config/`; all 14 files of `src/sections/`; `vite.config.ts`, `tsconfig.json`, `package.json`, both lockfiles, `index.html`, `.mise.toml`, `.gitignore`, `.gitattributes`, `AGENTS.md`, `CLAUDE.md`, `.github/workflows/deploy.yml`.
 
@@ -40,6 +42,20 @@ Code seen: `main.tsx`, `index.css`, `vite-env.d.ts`, `App.tsx`, `LoginPage.tsx`,
 
 ---
 
+### 0.6 v5.2 changes (owner's work after v5.1) — source: changelog 🔶, code not yet re-read
+
+| Part | What changed |
+| :--- | :--- |
+| **v5.2a — Burger menu + empty Home** | New `src/NavBar.tsx` = universal burger menu (desktop + mobile), driven by new `src/config/menuGroups.ts` (grouped categories). `DashboardHome.tsx` no longer shows the card grid: greeting + "open the menu" prompt + placeholder "Indian Heritage — coming soon". `App.tsx` updated |
+| **v5.2b — Admin control for Simulations & Art & Craft** | New generic **link store factory** `src/config/linkStore.ts` (seeds + overrides + **tombstones** + custom links) and shared UI `src/ui/linkKit.tsx` (`LinkItemForm` add/edit form, `LinkIframeModal` full-screen viewer, closes on Esc). New stores `simulationStore.ts` (**9 seed simulations**, key `knowledgeos_simulations_v1`) and `artCraftStore.ts` (key `knowledgeos_artcraft_v1`). Admin can add / edit / delete / rename, paste GitHub links. `SimulationsSection.tsx`, `ArtCraftSection.tsx` rewritten on top of them |
+| **v5.2c — Housekeeping** | `playgroundStore.ts` restored via `git restore`; `node_modules` + `package-lock.json` regenerated (fixes rolldown "Cannot find native binding"); package name set to `axat-dashboard` |
+
+**Bug status after v5.2:** B32 ✅ fixed · B2 ✅ fixed for Simulations & Art&Craft only · B57 ✅ fixed · B49 🟡 partial (Esc closes `LinkIframeModal`; other modals still pending) · B53 🟡 partial (unused sim thumbs removed) · **B1 🔴 still open** — and now matters more, because admin-added simulations/art items live only in that browser.
+**New risks found while merging:** B68 (9 vs 18 simulations), B69 (file-name case on Linux CI), B70 (menu ids vs routes) — see §10.4.
+**Architecture progress:** `linkStore` is the first real `createStore` (seed + override + tombstone) and `ui/linkKit.tsx` is the first piece of the `src/ui/` kit — the roadmap §11.3 has started. Next step: reuse the same pattern for Practicals, Snippets, PdfReader, Playground, FutureProjects, STEM (kills B2/B48 everywhere).
+
+---
+
 ## 1. Quick index — "kaun si file kya karti hai"
 
 ### 1.1 App shell & pages
@@ -50,13 +66,14 @@ Code seen: `main.tsx`, `index.css`, `vite-env.d.ts`, `App.tsx`, `LoginPage.tsx`,
 | `src/vite-env.d.ts` | `/// <reference types="vite/client" />` | types | – |
 | `src/App.tsx` | Session, state-based routing, `GlobalStyles`, Footer, legacy `CollectionDetail` | root | `knowledgeos_session`, `knowledgeos_role` |
 | `src/LoginPage.tsx` | "BRAIN / ADMIN NETWORK" login, boot terminal, matrix rain, denied skull | shown when no session | – |
-| `src/DashboardHome.tsx` | Active home: greeting + card grid from `DASHBOARD_CONTAINERS` | `home` | – |
-| `src/DashboardPage.tsx` | **LEGACY** dark landing page; *only its exported `NavBar` is used* | NavBar | – |
+| `src/NavBar.tsx` | **NEW v5.2** universal burger-menu navigation (desktop + mobile), reads `config/menuGroups.ts` 🔶 | all pages | – |
+| `src/DashboardHome.tsx` | **v5.2:** greeting + menu prompt + "Indian Heritage — coming soon" placeholder (card grid removed) 🔶 · *v5.1: card grid from `DASHBOARD_CONTAINERS`* | `home` | – |
+| `src/DashboardPage.tsx` | **LEGACY** dark landing page; v5.1: *only its exported `NavBar` was used*. **v5.2: NavBar moved to `NavBar.tsx` → this file is probably deletable now 🔶 (verify no import remains)** | – | – |
 | `src/SourcesPage.tsx` | Sources list + fake upload UI (legacy dark) | `sources`, `upload` | – |
 | `src/SimulationsPage.tsx` | **DEAD** (imported in App, never rendered) ✅ safe to delete | – | – |
 | `src/config.ts` | **Legacy config file**: credentials, COLLECTIONS, SIMULATIONS(18), SOURCES | LoginPage, SourcesPage | – |
 
-### 1.2 `src/config/` (data layer, 10 files)
+### 1.2 `src/config/` (data layer, 10 files in v5.1 → 14 files after v5.2)
 | File | Purpose | Storage key(s) |
 | :--- | :--- | :--- |
 | `content.ts` | Home cards (`DASHBOARD_CONTAINERS`), SIMULATIONS(9), PRACTICALS(6), `GITHUB_BASE` | – |
@@ -69,14 +86,18 @@ Code seen: `main.tsx`, `index.css`, `vite-env.d.ts`, `App.tsx`, `LoginPage.tsx`,
 | `codeSnippetStore.ts` | Snippet seeds (~17) + CRUD | `knowledgeos_snippets_v1` |
 | `playgroundStore.ts` | HTML / chemistry / LaTeX templates (6 seeds) | `knowledgeos_playground_templates` |
 | `stemStore.ts` | Lesson plans + rubrics | `knowledgeos_lessons_v1`, `knowledgeos_rubrics_v1` |
+| `menuGroups.ts` | **NEW v5.2** grouped categories for the burger menu (ids must equal `App.tsx` page strings, B70) 🔶 | – |
+| `linkStore.ts` | **NEW v5.2** generic link-store factory: seeds + overrides + tombstones + custom links. *System engine living in the data folder — consider moving to `src/core/` (§3.2)* 🔶 | dynamic per store key |
+| `simulationStore.ts` | **NEW v5.2** 9 seed simulations on the GitHub-Pages base (B68) 🔶 | `knowledgeos_simulations_v1` |
+| `artCraftStore.ts` | **NEW v5.2** Art & Craft embed config (file name must start with lowercase `a`, B69) 🔶 | `knowledgeos_artcraft_v1` |
 
 ### 1.3 `src/sections/` (one file = one dashboard card)
 | Section file | Home card | Page id | Own data? | Storage key(s) |
 | :--- | :--- | :--- | :--- | :--- |
-| `SimulationsSection.tsx` | Simulations & Animations | `simulations` | hard-coded `SIMS` (18) | – |
+| `SimulationsSection.tsx` | Simulations & Animations | `simulations` | **v5.2:** `simulationStore` (9 seeds, admin add/edit/delete) via `linkStore` + `ui/linkKit` 🔶 · *v5.1: hard-coded `SIMS` (18)* | `knowledgeos_simulations_v1` |
 | `MockTestSection.tsx` | Mock Test & Assessment | `mocktest` | `mockTestStore` | via store |
 | `PracticalsSection.tsx` | Practicals | `practicals` | `practicalStore` | via store |
-| `ArtCraftSection.tsx` | Art & Craft | `artcraft` | hard-coded `BASE` | – |
+| `ArtCraftSection.tsx` | Art & Craft | `artcraft` | **v5.2:** `artCraftStore` via `linkStore` + `ui/linkKit` 🔶 · *v5.1: hard-coded `BASE`* | `knowledgeos_artcraft_v1` |
 | `StudyMaterialsSection.tsx` | Study Materials (nav: "Notes") | `studymaterials` | inline | `knowledgeos_notes` |
 | `FutureProjectsSection.tsx` | Future Projects | `futureprojects` | inline | `knowledgeos_projects` |
 | `PdfReaderSection.tsx` | PDF & Notes Reader | `pdfreader` | inline | `knowledgeos_pdfdocs` |
@@ -104,21 +125,33 @@ Code seen: `main.tsx`, `index.css`, `vite-env.d.ts`, `App.tsx`, `LoginPage.tsx`,
 
 ---
 
+### 1.5 `src/ui/` — shared UI kit (NEW v5.2, first piece of roadmap §11.3)
+| File | Purpose |
+| :--- | :--- |
+| `ui/linkKit.tsx` | `LinkItemForm` (add/edit an item: title, URL, …) and `LinkIframeModal` (full-screen viewer, Esc closes) — shared by Simulations & Art & Craft; **intended to replace the 4 copy-pasted `IframeModal`s (B45)** 🔶 |
+
+---
+
 ## 2. Symptom router — "problem aaye toh kaun si file upload karun?"
 
 | What you see / want | Upload (besides this README) | Look at bug / § |
 | :--- | :--- | :--- |
+| Burger menu / navigation drawer broken, page opens wrong section | `NavBar.tsx`, `config/menuGroups.ts`, `App.tsx` | §0.6, B70 |
+| Simulation or Art & Craft admin item missing / not saving / deleted item came back | `config/simulationStore.ts`, `config/artCraftStore.ts`, `config/linkStore.ts`, `ui/linkKit.tsx` | §0.6, B1, B68 |
+| Only 9 simulations (earlier there were 18) / simulation iframe 404 | `config/simulationStore.ts` | B68, B31 |
+| `npm install` / build error "Cannot find native binding" (rolldown) | delete `node_modules` + `package-lock.json`, run `npm install` (then commit new lock) | B64 |
+| Works on Windows/macOS but fails on GitHub Actions ("Cannot find module './artCraftStore'") | the import line + the real file name (case!) | B69 |
 | Login fails / login animation / skull screen | `LoginPage.tsx`, `config.ts`, `config/users.ts` | §6, B3–B8, B43 |
 | Viewer can't log in on friend's phone | `AdminPanel.tsx`, `config/users.ts` | B1, B43 |
 | Admin buttons visible/invisible wrongly | `App.tsx` (role) + the section | B3, §6 |
 | Home card wrong text / count / missing | `DashboardHome.tsx`, `config/content.ts` | §5.4, B12/B40 |
-| Navbar link missing / mobile menu | `DashboardPage.tsx` (NavBar), `App.tsx` | §5.2 |
+| Navbar link missing / mobile menu (v5.2) | `NavBar.tsx`, `config/menuGroups.ts`, `App.tsx` | §5.2, B70 |
 | Add a new page/section | `App.tsx`, `config/content.ts` + new file | §14.2 |
 | Fonts / global CSS / blank page on load | `App.tsx` (GlobalStyles), `index.css`, `index.html`, `main.tsx` | B17, B60, B63 |
 | Site works locally but not on Pages / old version on Pages | `deploy.yml`, `package.json`, both lockfiles, `vite.config.ts` | B64, B65, B66 |
 | Build error / type error | the erroring file + `tsconfig.json`, `vite.config.ts` | B60, B62 |
 | Simulation card missing / 404 inside iframe | `sections/SimulationsSection.tsx` | B31, §7.5 |
-| Add a simulation | `SimulationsSection.tsx` | §14.1 |
+| Add a simulation | **v5.2: no code needed** — Admin → Simulations → add (paste GitHub link); only in your browser (B1). Seeds: `config/simulationStore.ts` | §0.6 |
 | Practical doesn't show on other device | `PracticalsSection.tsx`, `config/practicalStore.ts` | **B1** |
 | Practical iframe blank | `PracticalsSection.tsx` (URL?) | B47, B56 |
 | Mock test JSON crashes / no timer / not in analytics | `MockTestSection.tsx`, `config/mockTestStore.ts`, `config/analyticsStore.ts` | B30, B38 |
@@ -170,6 +203,7 @@ Owner's principle: **system files should almost never change; content should cha
 | **Sections** | feature modules sitting between C and D | `src/sections/*` | read D through stores; plug into C through the `({onBack,isAdmin})` contract |
 
 Known violations of the C/D split (fix list): content hard-coded in section files — `SIMS` + `THUMBS` (Simulations), `REACTION_DB` (ChemToolkit), `BASE` URL (ArtCraft), `SEED_SLIDES` (StemClassroom), seeds inside PdfReader/FutureProjects, `config.ts` legacy mixing credentials + content. Moving these into `config/` / manifest is roadmap §11.3.
+**v5.2 progress:** the Simulations `SIMS` list and the ArtCraft `BASE` URL were moved into `simulationStore.ts` / `artCraftStore.ts` ✅ (two violations fixed). New files mapping: `NavBar.tsx`, `ui/linkKit.tsx` = **C**; `menuGroups.ts`, `simulationStore.ts`, `artCraftStore.ts` = **D**; `linkStore.ts` = **C engine sitting in the D folder** → move to `src/core/` (or `src/lib/`) so `config/` contains data only.
 
 ### 3.1 Isolation reality check ("blast radius")
 Goal: one section's failure must not touch others. Current state:
@@ -314,12 +348,15 @@ If you drop Tailwind: delete the `@import 'tailwindcss'` line and remove `tailwi
 - Unused imports in `App.tsx`: `DashboardPage` (default), `SimulationsPage`, `SIMULATIONS`, `GITHUB_SIMULATIONS_BASE`, `PERSONAL_CREDENTIALS`, `findUser`.
 
 ### 5.2 `NavBar` (exported from `DashboardPage.tsx`) ✅
+> 🔄 **v5.2:** replaced by `src/NavBar.tsx` — a universal **burger menu** (desktop + mobile) built from `config/menuGroups.ts` 🔶. The text below describes the **v5.1** navbar (4 links + avatar + `≡` dropdown) and is kept for history.
 Fixed 58 px white bar. Links (`navLinks`): `home`→Dashboard, `simulations`, `practicals`, `studymaterials`→"Notes". Avatar + name + Sign out. ≤768 px: `≡` dropdown (`.desktop-nav` / `.mobile-menu-btn`). Every section uses `paddingTop: 58` to clear it.
 
 ### 5.3 `DashboardHome.tsx` ✅
+> 🔄 **v5.2:** card grid removed; home shows greeting + prompt to open the menu + "Indian Heritage — coming soon" placeholder 🔶. Adding a page now means: route in `App.tsx` **+ entry in `menuGroups.ts`** (not `DASHBOARD_CONTAINERS`). Whether `DASHBOARD_CONTAINERS` in `content.ts` is still used ❓ — if not, it is dead code (B12/B40 become moot). The text below is the v5.1 behaviour.
 Light theme. Greeting, "Your Knowledge Hub", admin pill → `admin`, grid of `ContainerCard` from `DASHBOARD_CONTAINERS` (`enabled` filter). **Add / hide / reorder cards = edit `config/content.ts` only.**
 
 ### 5.4 Home cards (`content.ts`) vs reality ✅
+> 🔄 v5.2: the home grid no longer renders these cards (🔶). Table kept because it also documents what each section *really* contains (tabs/tools).
 | id | Card text says | Section actually has |
 | :--- | :--- | :--- |
 | simulations | "9 simulations" | **18** in the section (count comes from `content.ts` list) |
@@ -410,6 +447,7 @@ Both repos are on origin `https://2025akshat-lang.github.io` (⚠ same-origin, B
 Format: **Purpose · Data · Features/Tabs · Internals · Bugs (IDs) · Suggestions.** `isAdmin` = admin; viewers read-only unless stated. **Isolation:** every section below is independent (imports only its own store) ✅; none has an ErrorBoundary (B15).
 
 ### 8.1 `SimulationsSection.tsx` — page `simulations`
+> 🔄 **SUPERSEDED in v5.2 (card below = v5.1, old).** Now: data from `config/simulationStore.ts` (9 seeds, key `knowledgeos_simulations_v1`) through `linkStore` (seeds + overrides + tombstones + custom links); admin can add / edit / delete / rename, paste GitHub links; viewer = `ui/linkKit` `LinkIframeModal` (Esc closes). Fixed: B32, B2 (for this section), B53 partly. **Open:** B1 (admin additions are browser-only), B56 (same-origin iframes), **B68** (9 vs 18 simulations — verify seeds/paths). Upload the new section + stores to get a proper v5.2 card.
 - **Purpose:** gallery of 18 HTML simulations; click → full-screen iframe modal (`IframeModal`) or open in new tab.
 - **Data:** own `SIMS` array `{id,title,file,category,thumb|html}`. `BASE = …/Akshat/animation/files/`; `simUrl(file) = BASE + encodeURIComponent(file)`. First 7 use React SVG thumbs (`WaterCycleThumb`, `EvaporationThumb`, `DistillationThumb`, `CrystalThumb`, `VacuumThumb`, `ChromaThumb`, `SublimationThumb`); the other 11 use `THUMBS[html]` strings injected with `dangerouslySetInnerHTML` (keys used: carbonCycle, magnets, solubility, solarSystem, tyndall, rutherford, cathodeRay, thomson, tempScale, bohr, nuclear).
 - **Features:** search box, category pills (`category.split(" /")[0]`), staggered `cardEntrance` animation, dark card style.
@@ -432,6 +470,7 @@ Format: **Purpose · Data · Features/Tabs · Internals · Bugs (IDs) · Suggest
 - **Suggest:** drag-to-reorder with `reorderPracticals`; validate `https://`; "Test link" button; move seeds to manifest.json.
 
 ### 8.4 `ArtCraftSection.tsx` — page `artcraft`
+> 🔄 **SUPERSEDED in v5.2 (card below = v5.1, old).** Now: `config/artCraftStore.ts` (key `knowledgeos_artcraft_v1`) via `linkStore` + `ui/linkKit`; admin can add/edit/delete/rename items; hard-coded URL duplication gone (**B57 ✅**). **Open:** B1, B56, B58 (loading/404 fallback ❓ unknown), B59 (mobile) — verify. File name must be `artCraftStore.ts` with lowercase `a` (B69).
 - **Purpose:** single embedded page `…/Akshat/eportfolio/Art and craft.html` in a full-height dark iframe card + "Open full screen ↗" link.
 - **Data:** hard-coded `BASE = "…/Akshat/eportfolio"` (no trailing slash); URL assembled twice with `${BASE}/Art%20and%20craft.html`. No state, no store. `isAdmin` accepted but unused (`_isAdmin`). Header label "Section 4 · Art & Craft" hard-coded; pink accent `#f472b6`.
 - **Bugs:** B56 (same-origin iframe), B57 (duplicated URL string, inconsistent base), B58 (no loading/404 fallback), B59 (mobile nested scroll, dark card on light page, hard-coded labels), B31, B25.
