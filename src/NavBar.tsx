@@ -8,10 +8,11 @@ interface Props {
   currentPage: string;
   onLogout: () => void;
   isAdmin: boolean;
+  boardBadge?: number; // number of pending reminders from My Board
 }
 
 // ─── Navbar with burger menu (all sections live inside the menu) ─────────────
-export function NavBar({ userName, onNavigate, currentPage, onLogout, isAdmin }: Props) {
+export function NavBar({ userName, onNavigate, currentPage, onLogout, isAdmin, boardBadge = 0 }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -72,6 +73,18 @@ export function NavBar({ userName, onNavigate, currentPage, onLogout, isAdmin }:
             </div>
             <span style={{ fontSize: 13, color: "#0f172a", fontFamily: "'Outfit',sans-serif", fontWeight: 600 }}>{userName}</span>
           </div>
+
+          {/* My Board shortcut with reminder badge */}
+          <button onClick={() => go("myboard")} aria-label={`My Board, ${boardBadge} reminders`}
+            style={{ position: "relative", background: currentPage === "myboard" ? "#f5f3ff" : "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, fontSize: 16, cursor: "pointer", padding: "4px 9px", lineHeight: 1.3 }}>
+            🎯
+            {boardBadge > 0 && (
+              <span style={{ position: "absolute", top: -6, right: -6, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 9, background: "#ef4444", color: "#fff", fontFamily: "'JetBrains Mono',monospace", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                {boardBadge > 9 ? "9+" : boardBadge}
+              </span>
+            )}
+          </button>
+
           <button onClick={onLogout} style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#64748b", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 7, padding: "6px 12px", cursor: "pointer" }}>
             Sign out
           </button>
@@ -93,6 +106,13 @@ export function NavBar({ userName, onNavigate, currentPage, onLogout, isAdmin }:
               <button onClick={() => go("home")} style={itemStyle(currentPage === "home")}>
                 <span style={{ width: 24, textAlign: "center", fontSize: 17 }}>⌂</span>
                 <span>Dashboard</span>
+              </button>
+              <button onClick={() => go("myboard")} style={itemStyle(currentPage === "myboard")}>
+                <span style={{ width: 24, textAlign: "center", fontSize: 17 }}>🎯</span>
+                <span style={{ flex: 1 }}>My Board</span>
+                {boardBadge > 0 && (
+                  <span style={{ background: "#ef4444", color: "#fff", borderRadius: 9, padding: "1px 7px", fontFamily: "'JetBrains Mono',monospace", fontSize: 10, fontWeight: 700 }}>{boardBadge}</span>
+                )}
               </button>
 
               {groups.map(g => (
@@ -129,3 +149,4 @@ export function NavBar({ userName, onNavigate, currentPage, onLogout, isAdmin }:
 }
 
 export default NavBar;
+      
