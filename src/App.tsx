@@ -3,7 +3,6 @@ import LoginPage from "./LoginPage";
 import { NavBar } from "./NavBar";
 import DashboardHome from "./DashboardHome";
 import SourcesPage from "./SourcesPage";
-import SimulationsPage from "./SimulationsPage";
 import SimulationsSection from "./sections/SimulationsSection";
 import MockTestSection from "./sections/MockTestSection";
 import PracticalsSection from "./sections/PracticalsSection";
@@ -18,8 +17,11 @@ import ChemToolkitSection from "./sections/ChemToolkitSection";
 import GovtExamSection from "./sections/GovtExamSection";
 import CodeSnippetSection from "./sections/CodeSnippetSection";
 import StemClassroomSection from "./sections/StemClassroomSection";
-import { COLLECTIONS, SIMULATIONS, GITHUB_SIMULATIONS_BASE, PERSONAL_CREDENTIALS } from "./config";
-import { findUser } from "./config/users";
+import MyBoardSection from "./sections/MyBoardSection";
+import BoardAlertsPanel from "./ui/BoardAlerts";
+import { loadBoard, getAlerts } from "./config/boardStore";
+import type { Alert } from "./config/boardStore";
+import { COLLECTIONS } from "./config";
 
 // ─── Collection Detail ────────────────────────────────────────────────────────
 
@@ -117,6 +119,7 @@ function Footer() {
 
 const SESSION_KEY = "knowledgeos_session";
 const SESSION_ROLE_KEY = "knowledgeos_role";
+const ALERT_SHOWN_KEY = "knowledgeos_board_alert_shown"; // sessionStorage: popup once per session
 
 export default function App() {
   const [userName, setUserName] = useState<string | null>(() => {
@@ -127,8 +130,31 @@ export default function App() {
   });
   const [page, setPage] = useState("home");
   const [mounted, setMounted] = useState(false);
+  const [boardBadge, setBoardBadge] = useState(0);
+  const [popupAlerts, setPopupAlerts] = useState<Alert[]>([]);
+  const [popupOpen, setPopupOpen] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
+
+  // After login (or reload while logged in): show My Board reminders once per browser session
+  useEffect(() => {
+    if (!userName) return;
+    try {
+      const alerts = getAlerts(loadBoard());
+      setBoardBadge(alerts.length);
+      if (alerts.length > 0 && !sessionStorage.getItem(ALERT_SHOWN_KEY)) {
+        sessionStorage.setItem(ALERT_SHOWN_KEY, "1");
+        setPopupAlerts(alerts);
+        setPopupOpen(true);
+      }
+    } catch { /* storage blocked — skip reminders */ }
+  }, [userName]);
+
+  // Keep the navbar badge fresh whenever the page changes (e.g. after ticking things in My Board)
+  useEffect(() => {
+    if (!userName) return;
+    try { setBoardBadge(getAlerts(loadBoard()).length); } catch { /* no-op */ }
+  }, [page, userName]);
 
   const handleLogin = (name: string, role: "admin" | "viewer" = "admin") => {
     try { localStorage.setItem(SESSION_KEY, name); localStorage.setItem(SESSION_ROLE_KEY, role); } catch { /* no-op */ }
@@ -138,9 +164,10 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_ROLE_KEY); } catch { /* no-op */ }
+    try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_ROLE_KEY); sessionStorage.removeItem(ALERT_SHOWN_KEY); } catch { /* no-op */ }
     setUserName(null);
     setUserRole("viewer");
+    setPopupOpen(false);
     setPage("home");
   };
 
@@ -176,10 +203,23 @@ export default function App() {
           currentPage={page}
           onLogout={handleLogout}
           isAdmin={isAdmin}
+          boardBadge={boardBadge}
         />
+
+        {popupOpen && (
+          <BoardAlertsPanel
+            alerts={popupAlerts}
+            onClose={() => setPopupOpen(false)}
+            onOpen={() => { setPopupOpen(false); handleNavigate("myboard"); }}
+          />
+        )}
 
         {page === "home" && (
           <DashboardHome userName={userName} onNavigate={handleNavigate} isAdmin={isAdmin} />
+        )}
+
+        {page === "myboard" && (
+          <MyBoardSection onBack={() => handleNavigate("home")} isAdmin={isAdmin} />
         )}
 
         {page === "simulations" && (
