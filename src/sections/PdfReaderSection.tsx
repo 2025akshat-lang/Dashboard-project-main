@@ -147,10 +147,19 @@ export default function PdfReaderSection({ onBack, isAdmin = false }: { onBack: 
   const [selected, setSelected] = useState<PdfDoc | null>(null);
   const [mode, setMode] = useState<ReadMode>("day");           // Day / Night / Sepia
   const [editMode, setEditMode] = useState(false);              // View ↔ Edit (admin only)
-  const [fullscreen, setFullscreen] = useState(false);
   const [search, setSearch] = useState("");
   const [newBkmLabel, setNewBkmLabel] = useState("");
   const [catFilter, setCatFilter] = useState("All");
+
+  // Escape closes the reader; page behind doesn't scroll while it's open
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSelected(null); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [selected]);
 
   // Edit controls only ever show for admin AND when Edit mode is on
   const canEdit = isAdmin && editMode;
@@ -208,24 +217,75 @@ export default function PdfReaderSection({ onBack, isAdmin = false }: { onBack: 
   const modeBar: Record<ReadMode, string> = { day: "☀ Day", night: "🌙 Night", sepia: "📖 Sepia" };
   const editingDoc = editingId ? docs.find(d => d.id === editingId) : undefined;
 
-  // Mobile: when a doc is open, show only the reader (with a back button).
-  // Desktop: side-by-side library + reader.
-  const showLibrary = !isMobile || !selected;
-  const showReader = !!selected;
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", paddingTop: 58, overflowX: "hidden", width: "100%", boxSizing: "border-box" }}>
-      {/* Fullscreen overlay for non-text docs */}
-      {fullscreen && selected && selected.type !== "text" && (
+      {/* Full-screen reader (opens for every document type, like Art & Craft) */}
+      {selected && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, background: "#0f172a", display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 18px", background: "#0f172a", borderBottom: "1px solid #1e293b", flexShrink: 0, gap: 8 }}>
-            <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: 14, fontWeight: 600, color: "#f1f5f9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{selected.title}</span>
-            <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-              <a href={selected.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#94a3b8", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "7px 14px", textDecoration: "none" }}>↗ New tab</a>
-              <button onClick={() => setFullscreen(false)} style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#f87171", background: "rgba(248,113,113,0.1)", border: "1px solid rgba(248,113,113,0.25)", borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}>✕ Close</button>
+          {/* Header */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", padding: "10px 14px", background: "#0f172a", borderBottom: "1px solid #1e293b", flexShrink: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: "1 1 160px" }}>
+              <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#ec4899", flexShrink: 0 }} />
+              <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: 15, fontWeight: 600, color: "#f1f5f9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected.title}</span>
+            </div>
+            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              {selected.type === "text" && (Object.keys(modeBar) as ReadMode[]).map(m => (
+                <button key={m} onClick={() => setMode(m)}
+                  style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, padding: "6px 10px", borderRadius: 6, cursor: "pointer", border: `1px solid ${mode === m ? "#8b5cf6" : "rgba(255,255,255,0.12)"}`, background: mode === m ? "rgba(139,92,246,0.25)" : "rgba(255,255,255,0.05)", color: mode === m ? "#c4b5fd" : "#94a3b8", fontWeight: mode === m ? 700 : 400 }}>
+                  {modeBar[m]}
+                </button>
+              ))}
+              {selected.type !== "text" && (
+                <a href={selected.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#94a3b8", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "7px 12px", textDecoration: "none" }}>New tab ↗</a>
+              )}
+              {canEdit && (
+                <button onClick={() => { const id = selected.id; setSelected(null); setAdding(false); setEditingId(id); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#c4b5fd", background: "rgba(139,92,246,0.15)", border: "1px solid rgba(139,92,246,0.35)", borderRadius: 6, padding: "7px 12px", cursor: "pointer" }}>✏️ Edit</button>
+              )}
+              <button onClick={() => setSelected(null)} style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#f87171", background: "rgba(248,113,113,0.1)", border: "1px solid rgba(248,113,113,0.25)", borderRadius: 6, padding: "7px 12px", cursor: "pointer" }}>✕ Close</button>
             </div>
           </div>
-          <iframe src={selected.url} title={selected.title} sandbox="allow-scripts allow-same-origin allow-forms allow-popups" style={{ flex: 1, border: "none", width: "100%", height: "100%" }} allow="fullscreen" />
+
+          {/* Body */}
+          <div style={{ flex: 1, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+            {selected.type === "text" ? (
+              <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", ...MODE_STYLES[mode], padding: isMobile ? "20px 16px" : "40px 0", boxSizing: "border-box", transition: "all 0.3s" }}>
+                <pre style={{ fontFamily: "'Outfit',sans-serif", fontSize: isMobile ? 16 : 17, lineHeight: 1.9, whiteSpace: "pre-wrap", wordBreak: "break-word", margin: "0 auto", maxWidth: 760, color: "inherit" }}>{selected.content}</pre>
+              </div>
+            ) : (
+              <iframe src={selected.url} title={selected.title}
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                style={{ flex: 1, width: "100%", border: "none", background: "#fff", display: "block" }}
+                allow="fullscreen" />
+            )}
+          </div>
+
+          {/* Bookmarks */}
+          {(selected.bookmarks.length > 0 || canEdit) && (
+            <div style={{ background: "#fff", borderTop: "1px solid #e2e8f0", padding: "10px 14px", flexShrink: 0, maxHeight: "30vh", overflowY: "auto" }}>
+              <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#64748b", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.08em" }}>📌 Bookmarks</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: canEdit ? 8 : 0 }}>
+                {selected.bookmarks.map(b => (
+                  <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 4, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: "3px 8px" }}>
+                    <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: 11, color: "#334155" }}>{b.label}</span>
+                    {canEdit && (
+                      <button onClick={() => deleteBookmark(b.id)} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 10, padding: 0, lineHeight: 1 }}>✕</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {canEdit && (
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input value={newBkmLabel} onChange={e => setNewBkmLabel(e.target.value)}
+                    onKeyDown={e => e.key === "Enter" && addBookmark()}
+                    placeholder='Add bookmark (e.g. "Page 45 — Reactions")'
+                    style={{ ...inp, fontSize: 11, flex: 1, minWidth: 0 }} />
+                  <button onClick={addBookmark} style={{ background: "#8b5cf6", border: "none", borderRadius: 7, padding: "7px 14px", color: "#fff", fontFamily: "'Outfit',sans-serif", fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>+ Mark</button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -273,13 +333,9 @@ export default function PdfReaderSection({ onBack, isAdmin = false }: { onBack: 
             onSubmit={d => updateDoc(editingDoc.id, d)} onCancel={() => setEditingId(null)} />
         )}
 
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: isMobile || !selected ? "minmax(0, 1fr)" : "300px minmax(0, 1fr)",
-          gap: 20, alignItems: "start", width: "100%",
-        }}>
+        <div style={{ width: "100%" }}>
           {/* Library panel */}
-          {showLibrary && (
+          {true && (
             <div style={{ minWidth: 0 }}>
               <div style={{ marginBottom: 12, display: "flex", flexDirection: "column", gap: 8 }}>
                 <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search documents…"
@@ -333,87 +389,6 @@ export default function PdfReaderSection({ onBack, isAdmin = false }: { onBack: 
             </div>
           )}
 
-          {/* Reader panel */}
-          {showReader && selected && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 0, minHeight: "70vh", minWidth: 0, maxWidth: "100%" }}>
-              {isMobile && (
-                <button onClick={() => setSelected(null)}
-                  style={{ alignSelf: "flex-start", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "7px 12px", marginBottom: 10, fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: "#64748b", cursor: "pointer" }}>
-                  ← All documents
-                </button>
-              )}
-
-              {/* Reader toolbar */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px 12px 0 0", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Fraunces',serif", fontSize: 15, fontWeight: 800, color: "#0f172a", minWidth: 0, wordBreak: "break-word" }}>{selected.title}</div>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                  {(Object.keys(modeBar) as ReadMode[]).map(m => (
-                    <button key={m} onClick={() => setMode(m)}
-                      style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 9, padding: "5px 10px", borderRadius: 7, cursor: "pointer", border: `1px solid ${mode === m ? "#8b5cf6" : "#e2e8f0"}`, background: mode === m ? "#ede9fe" : "#fff", color: mode === m ? "#7c3aed" : "#64748b", fontWeight: mode === m ? 700 : 400 }}>
-                      {modeBar[m]}
-                    </button>
-                  ))}
-                  {selected.type !== "text" && (
-                    <>
-                      <a href={selected.url} target="_blank" rel="noopener noreferrer"
-                        style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#64748b", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 7, padding: "5px 10px", textDecoration: "none" }}>↗</a>
-                      <button onClick={() => setFullscreen(true)}
-                        style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#8b5cf6", background: "#ede9fe", border: "1px solid #c4b5fd", borderRadius: 7, padding: "5px 10px", cursor: "pointer" }}>⛶ Full</button>
-                    </>
-                  )}
-                  {canEdit && (
-                    <button onClick={() => { setAdding(false); setEditingId(selected.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                      style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#7c3aed", background: "#fff", border: "1px solid #c4b5fd", borderRadius: 7, padding: "5px 10px", cursor: "pointer" }}>✏️ Edit</button>
-                  )}
-                </div>
-              </div>
-
-              {/* Document render area */}
-              <div style={{ flex: 1, border: "1px solid #e2e8f0", borderTop: "none", overflow: "hidden", minHeight: "55vh", minWidth: 0, maxWidth: "100%" }}>
-                {selected.type === "text" ? (
-                  <div style={{ height: "100%", overflowY: "auto", overflowX: "hidden", ...MODE_STYLES[mode], padding: isMobile ? "20px 16px" : "32px 40px", transition: "all 0.3s", minHeight: "55vh", boxSizing: "border-box" }}>
-                    <pre style={{ fontFamily: "'Outfit',sans-serif", fontSize: 15, lineHeight: 2, whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, color: "inherit" }}>{selected.content}</pre>
-                  </div>
-                ) : (
-                  <iframe src={selected.url} title={selected.title}
-                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                    style={{ width: "100%", maxWidth: "100%", height: "100%", border: "none", minHeight: "55vh", display: "block" }}
-                    allow="fullscreen" />
-                )}
-              </div>
-
-              {/* Bookmarks panel */}
-              <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderTop: "none", borderRadius: "0 0 12px 12px", padding: "12px 16px", minWidth: 0 }}>
-                <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: "#64748b", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.08em" }}>📌 Bookmarks</div>
-                {selected.bookmarks.length === 0 && !canEdit && (
-                  <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 12, color: "#94a3b8" }}>No bookmarks yet</div>
-                )}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: canEdit && selected.bookmarks.length > 0 ? 8 : 0 }}>
-                  {selected.bookmarks.map(b => (
-                    <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 4, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: "3px 8px" }}>
-                      <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: 11, color: "#334155" }}>{b.label}</span>
-                      {canEdit && (
-                        <button onClick={() => deleteBookmark(b.id)} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 10, padding: 0, lineHeight: 1 }}>✕</button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {canEdit && (
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <input value={newBkmLabel} onChange={e => setNewBkmLabel(e.target.value)}
-                      onKeyDown={e => e.key === "Enter" && addBookmark()}
-                      placeholder='Add bookmark (e.g. "Page 45 — Reactions")'
-                      style={{ ...inp, fontSize: 11, flex: 1, minWidth: 0 }} />
-                    <button onClick={addBookmark} style={{ background: "#8b5cf6", border: "none", borderRadius: 7, padding: "7px 14px", color: "#fff", fontFamily: "'Outfit',sans-serif", fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>+ Mark</button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {!selected && !isMobile && (
-            <div style={{ display: "none" }} />
-          )}
         </div>
       </div>
     </div>
