@@ -1,226 +1,104 @@
-// boardStore — personal targets, daily checklist, B.Ed counters, assignments.
-// Drive D config (content/data). Storage key: knowledgeos_board_v1 (localStorage, this browser only — README B1).
-//
-// Auto-delete rule: when a target (or assignment) is completed it stays visible for
-// KEEP_DAYS days (so you can undo / see history) and is then removed automatically.
-// A completed target can be pinned with `keep: true` so it is never auto-deleted.
+import type { Series } from "../config/boardStore";
+import { todayStr } from "../config/boardStore";
 
-export type GoalCat = "govt" | "bed";
+const FONT = "'Outfit',sans-serif";
+const MONO = "'JetBrains Mono',monospace";
+const PURPLE = "#8b5cf6";
 
-export interface Topic { id: string; name: string; group: string; doneAt?: string }
-export interface LogEntry { d: string; n: number }
-export interface Metric { id: string; label: string; target: number; log: LogEntry[] }
-
-export interface Goal {
-  id: string;
-  cat: GoalCat;          // govt = topic checklist, bed = counters
-  title: string;
-  deadline: string;      // "" or YYYY-MM-DD
-  createdAt: string;     // YYYY-MM-DD
-  dailyTarget: number;   // govt: how many topics per day
-  topics: Topic[];       // govt
-  metrics: Metric[];     // bed
-  completedAt?: string;
-  keep?: boolean;
-}
-
-export interface Assignment {
-  id: string; title: string; subject: string; due: string; note: string;
-  createdAt: string; doneAt?: string;
-}
-
-export interface Board { goals: Goal[]; assignments: Assignment[] }
-
-const KEY = "knowledgeos_board_v1";
-export const KEEP_DAYS = 7;
-
-// ── date helpers (local time, so India midnight is handled correctly) ─────────
-const pad = (n: number) => String(n).padStart(2, "0");
-export const dateStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const todayStr = () => dateStr();
-export function daysBetween(a: string, b: string): number {
-  const pa = a.split("-").map(Number), pb = b.split("-").map(Number);
-  return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
-}
-export function addDays(s: string, n: number): string {
+const short = (s: string) => {
   const [y, m, d] = s.split("-").map(Number);
-  return dateStr(new Date(y, m - 1, d + n));
-}
-export const uid = () => "b-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+};
 
-// ── storage ────────────────────────────────────────────────────────────────────
-function readRaw(): Board {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (s && Array.isArray(s.goals) && Array.isArray(s.assignments)) return s as Board;
-  } catch { /* empty */ }
-  return { goals: [], assignments: [] };
-}
-
-function write(b: Board) {
-  try { localStorage.setItem(KEY, JSON.stringify(b)); }
-  catch { alert("Could not save (browser storage is full or blocked)."); }
-}
-
-export const metricCurrent = (m: Metric) => Math.max(0, m.log.reduce((s, e) => s + e.n, 0));
-
-export function isGoalComplete(g: Goal): boolean {
-  if (g.cat === "govt") return g.topics.length > 0 && g.topics.every(t => !!t.doneAt);
-  return g.metrics.length > 0 && g.metrics.every(m => metricCurrent(m) >= m.target);
-}
-
-/** Sets/clears completedAt and removes anything older than KEEP_DAYS. Mutates and returns b. */
-export function normalize(b: Board): Board {
-  const t = todayStr();
-  for (const g of b.goals) {
-    if (isGoalComplete(g)) { if (!g.completedAt) g.completedAt = t; }
-    else delete g.completedAt;
-  }
-  b.goals = b.goals.filter(g => !(g.completedAt && !g.keep && daysBetween(g.completedAt, t) >= KEEP_DAYS));
-  b.assignments = b.assignments.filter(a => !(a.doneAt && daysBetween(a.doneAt, t) >= KEEP_DAYS));
-  return b;
+/** Bars for the last N days. */
+export function DayBars({ data }: { data: { d: string; n: number }[] }) {
+  const W = 320, H = 120, padL = 4, padB = 18, padT = 14;
+  const max = Math.max(1, ...data.map(x => x.n));
+  const bw = (W - padL * 2) / data.length;
+  const today = todayStr();
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label="Activity per day">
+      {[0.5, 1].map(f => (
+        <line key={f} x1={padL} x2={W - padL} y1={padT + (H - padT - padB) * (1 - f)} y2={padT + (H - padT - padB) * (1 - f)} stroke="#f1f5f9" />
+      ))}
+      {data.map((x, i) => {
+        const h = ((H - padT - padB) * x.n) / max;
+        const cx = padL + i * bw + bw / 2;
+        return (
+          <g key={x.d}>
+            <rect x={padL + i * bw + 3} y={H - padB - h} width={bw - 6} height={Math.max(h, x.n ? 2 : 0)} rx={3} fill={x.d === today ? PURPLE : "#c4b5fd"} />
+            {x.n > 0 && <text x={cx} y={H - padB - h - 3} textAnchor="middle" fontSize="9" fill="#475569" fontFamily={MONO}>{x.n}</text>}
+            <text x={cx} y={H - 5} textAnchor="middle" fontSize="8" fill="#94a3b8" fontFamily={MONO}>{x.d.slice(8)}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
 }
 
-/** Read + auto-delete expired completed items. */
-export function loadBoard(): Board {
-  const before = JSON.stringify(readRaw());
-  const b = normalize(JSON.parse(before) as Board);
-  if (JSON.stringify(b) !== before) write(b);
-  return b;
+/** Actual cumulative progress vs planned line to the deadline. */
+export function PlanChart({ s }: { s: Series }) {
+  const W = 320, H = 150, L = 30, R = 8, T = 10, B = 22;
+  const n = s.days.length;
+  const top = Math.max(1, s.total);
+  const x = (i: number) => (n === 1 ? L + (W - L - R) / 2 : L + (i / (n - 1)) * (W - L - R));
+  const y = (v: number) => T + (H - T - B) * (1 - Math.min(v, top) / top);
+  const line = (arr: (number | null)[]) =>
+    arr.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(" ");
+  const ti = s.days.indexOf(todayStr());
+  const lastActual = s.actual.reduce<number | null>((a, v) => (v === null ? a : v), null);
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label="Plan versus actual progress">
+        {[0, 0.5, 1].map(f => (
+          <g key={f}>
+            <line x1={L} x2={W - R} y1={y(top * f)} y2={y(top * f)} stroke="#f1f5f9" />
+            <text x={L - 4} y={y(top * f) + 3} textAnchor="end" fontSize="8" fill="#94a3b8" fontFamily={MONO}>{Math.round(top * f)}</text>
+          </g>
+        ))}
+        {ti >= 0 && n > 1 && <line x1={x(ti)} x2={x(ti)} y1={T} y2={H - B} stroke="#e2e8f0" strokeDasharray="3 3" />}
+        {s.ideal && <polyline points={line(s.ideal)} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 4" />}
+        <polyline points={line(s.actual)} fill="none" stroke={PURPLE} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        {lastActual !== null && ti >= 0 && <circle cx={x(ti)} cy={y(lastActual)} r="3.5" fill={PURPLE} />}
+        <text x={L} y={H - 6} fontSize="8" fill="#94a3b8" fontFamily={MONO}>{short(s.days[0])}</text>
+        <text x={W - R} y={H - 6} textAnchor="end" fontSize="8" fill="#94a3b8" fontFamily={MONO}>{short(s.days[n - 1])}</text>
+      </svg>
+      <div style={{ display: "flex", gap: 14, fontFamily: FONT, fontSize: 11, color: "#64748b", marginTop: 4 }}>
+        <span><span style={{ color: PURPLE }}>●</span> Actual</span>
+        {s.ideal && <span><span style={{ color: "#94a3b8" }}>┄</span> Plan (deadline tak)</span>}
+      </div>
+    </div>
+  );
 }
 
-/** Load → change → save → return new board. */
-export function mutate(fn: (b: Board) => void): Board {
-  const b = loadBoard();
-  fn(b);
-  normalize(b);
-  write(b);
-  return b;
+/** Circular progress. */
+export function Ring({ pct, size = 72, color = PURPLE }: { pct: number; size?: number; color?: string }) {
+  const r = (size - 10) / 2, c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% complete`}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f1f5f9" strokeWidth="8" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round"
+        strokeDasharray={`${(Math.min(100, pct) / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" fontSize={size / 4.2} fontWeight="700" fill="#0f172a" fontFamily={FONT}>{pct}%</text>
+    </svg>
+  );
 }
 
-export const daysLeftToDelete = (doneAt: string) => Math.max(0, KEEP_DAYS - daysBetween(doneAt, todayStr()));
-
-// ── progress & analysis ───────────────────────────────────────────────────────
-export function goalProgress(g: Goal): { done: number; total: number; pct: number } {
-  let done = 0, total = 0;
-  if (g.cat === "govt") {
-    total = g.topics.length;
-    done = g.topics.filter(t => t.doneAt).length;
-  } else {
-    for (const m of g.metrics) { total += m.target; done += Math.min(metricCurrent(m), m.target); }
-  }
-  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
-}
-
-/** Topics to show on today's checklist: those already ticked today + next pending ones up to dailyTarget. */
-export function todayTopics(g: Goal): Topic[] {
-  if (g.cat !== "govt") return [];
-  const t = todayStr();
-  const doneToday = g.topics.filter(x => x.doneAt === t);
-  const need = Math.max(0, (g.dailyTarget || 1) - doneToday.length);
-  const pending = g.topics.filter(x => !x.doneAt).slice(0, need);
-  const ids = new Set([...doneToday, ...pending].map(x => x.id));
-  return g.topics.filter(x => ids.has(x.id));
-}
-
-function eventsByDay(g: Goal): Record<string, number> {
-  const map: Record<string, number> = {};
-  if (g.cat === "govt") {
-    for (const t of g.topics) if (t.doneAt) map[t.doneAt] = (map[t.doneAt] || 0) + 1;
-  } else {
-    for (const m of g.metrics) for (const e of m.log) map[e.d] = (map[e.d] || 0) + e.n;
-  }
-  return map;
-}
-
-export type Verdict = "done" | "good" | "slow" | "behind" | "none";
-export interface Pace { verdict: Verdict; label: string; text: string; remaining: number }
-
-export function goalPace(g: Goal): Pace {
-  const t = todayStr();
-  const p = goalProgress(g);
-  const remaining = Math.max(0, p.total - p.done);
-  if (p.total === 0) return { verdict: "none", label: "Setup baaki", text: g.cat === "govt" ? "Topics add karo." : "Counters add karo.", remaining };
-  if (remaining === 0) return { verdict: "done", label: "Complete", text: "Target poora ho gaya 🎉", remaining };
-
-  const ev = eventsByDay(g);
-  let last7 = 0;
-  for (let i = 0; i < 7; i++) last7 += Math.max(0, ev[addDays(t, -i)] || 0);
-  const span = Math.max(1, Math.min(7, daysBetween(g.createdAt, t) + 1));
-  const rate = last7 / span;
-  const unit = g.cat === "govt" ? "topics" : "entries";
-
-  if (g.deadline) {
-    const left = daysBetween(t, g.deadline);
-    if (left < 0) return { verdict: "behind", label: "Deadline nikal gayi", text: `${-left} din pehle deadline thi, ${remaining} ${unit} baaki.`, remaining };
-    const need = remaining / Math.max(left, 1);
-    const ratio = need > 0 ? rate / need : 1;
-    const base = `Roz ~${need.toFixed(1)} ${unit} chahiye, abhi ~${rate.toFixed(1)}/din ho raha hai (${left} din bache).`;
-    if (ratio >= 1) return { verdict: "good", label: "On track", text: base, remaining };
-    if (ratio >= 0.6) return { verdict: "slow", label: "Thoda peeche", text: base, remaining };
-    return { verdict: "behind", label: "Kaafi peeche", text: base, remaining };
-  }
-  if (rate > 0) {
-    return { verdict: "good", label: "Chal raha hai", text: `Isi speed (~${rate.toFixed(1)}/din) se ~${Math.ceil(remaining / rate)} din me complete.`, remaining };
-  }
-  return { verdict: "none", label: "Ruka hua", text: "Pichle 7 din me koi progress nahi hui.", remaining };
-}
-
-export function getStreak(b: Board): number {
-  const days = new Set<string>();
-  for (const g of b.goals) {
-    for (const t of g.topics) if (t.doneAt) days.add(t.doneAt);
-    for (const m of g.metrics) for (const e of m.log) if (e.n > 0) days.add(e.d);
-  }
-  for (const a of b.assignments) if (a.doneAt) days.add(a.doneAt);
-  let d = todayStr();
-  if (!days.has(d)) d = addDays(d, -1); // today not over yet — don't break the streak
-  let n = 0;
-  while (days.has(d)) { n++; d = addDays(d, -1); }
-  return n;
-}
-
-export function getWeekActivity(b: Board): number {
-  const t = todayStr();
-  let n = 0;
-  for (const g of b.goals) {
-    const ev = eventsByDay(g);
-    for (let i = 0; i < 7; i++) n += Math.max(0, ev[addDays(t, -i)] || 0);
-  }
-  for (const a of b.assignments) if (a.doneAt && daysBetween(a.doneAt, t) < 7) n++;
-  return n;
-}
-
-// ── alerts (shown after login + on Home + badge in navbar) ────────────────────
-export interface Alert { id: string; level: "red" | "amber" | "blue"; text: string }
-
-export function getAlerts(b: Board): Alert[] {
-  const t = todayStr();
-  const out: Alert[] = [];
-
-  for (const a of b.assignments) {
-    if (a.doneAt || !a.due) continue;
-    const diff = daysBetween(t, a.due);
-    if (diff < 0) out.push({ id: a.id, level: "red", text: `⏰ "${a.title}" ${-diff} din se overdue hai` });
-    else if (diff === 0) out.push({ id: a.id, level: "red", text: `⏰ "${a.title}" aaj due hai` });
-    else if (diff === 1) out.push({ id: a.id, level: "amber", text: `📝 "${a.title}" kal due hai` });
-    else if (diff <= 3) out.push({ id: a.id, level: "amber", text: `📝 "${a.title}" ${diff} din me due hai` });
-  }
-
-  for (const g of b.goals) {
-    if (g.completedAt) continue;
-    if (g.cat === "govt") {
-      const pending = todayTopics(g).filter(x => !x.doneAt).length;
-      if (pending > 0) out.push({ id: g.id + "-today", level: "blue", text: `📚 ${g.title}: aaj ke ${pending} topic baaki` });
-    }
-    if (g.deadline) {
-      const left = daysBetween(t, g.deadline);
-      const rem = goalPace(g).remaining;
-      if (left < 0) out.push({ id: g.id + "-dl", level: "red", text: `🎯 ${g.title}: deadline nikal gayi, ${rem} baaki` });
-      else if (left <= 7) out.push({ id: g.id + "-dl", level: "amber", text: `🎯 ${g.title}: ${left} din me deadline, ${rem} baaki` });
-    }
-  }
-
-  const order = { red: 0, amber: 1, blue: 2 };
-  return out.sort((x, y) => order[x.level] - order[y.level]);
+/** Horizontal labelled bars. */
+export function HBars({ rows }: { rows: { label: string; value: number; max: number; sub?: string; color?: string }[] }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+      {rows.map(r => (
+        <div key={r.label}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontFamily: FONT, fontSize: 13, color: "#334155", marginBottom: 3 }}>
+            <span>{r.label}</span>
+            <span style={{ fontFamily: MONO, fontSize: 11, color: "#64748b" }}>{r.sub ?? `${r.value}/${r.max}`}</span>
+          </div>
+          <div style={{ height: 8, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
+            <div style={{ width: `${r.max ? Math.min(100, (r.value / r.max) * 100) : 0}%`, height: "100%", background: r.color || PURPLE, borderRadius: 4 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
